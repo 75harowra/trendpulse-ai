@@ -29,7 +29,7 @@ client = Groq(
     max_retries=2
 )
 
-MODEL = "openai/gpt-oss-120b"
+MODEL = "openai/gpt-oss-20b"
 VERSION = "4.1"
 OUTPUT = Path("scripts.json")
 
