@@ -5,24 +5,23 @@ import hashlib
 from pathlib import Path
 
 from google.oauth2.credentials import Credentials
+from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
-VERSION = "1.0"
-
-SCOPES = [
-    "https://www.googleapis.com/auth/youtube.upload",
-    "https://www.googleapis.com/auth/youtube.readonly"
-]
+VERSION = "2.0"
 
 credentials = Credentials(
     token=None,
-    refresh_token=os.environ["YOUTUBE_REFRESH_TOKEN"],
+    refresh_token=os.environ["YOUTUBE_REFRESH_TOKEN"].strip(),
     token_uri="https://oauth2.googleapis.com/token",
-    client_id=os.environ["YOUTUBE_CLIENT_ID"],
-    client_secret=os.environ["YOUTUBE_CLIENT_SECRET"],
-    scopes=SCOPES
+    client_id=os.environ["YOUTUBE_CLIENT_ID"].strip(),
+    client_secret=os.environ["YOUTUBE_CLIENT_SECRET"].strip()
 )
+
+credentials.refresh(Request())
+
+print("SUCCESS: Google OAuth connected")
 
 youtube = build(
     "youtube",
@@ -32,7 +31,7 @@ youtube = build(
 )
 
 folder = Path("videos")
-privacy = "private"
+privacy = os.getenv("YOUTUBE_PRIVACY", "private")
 
 channel = youtube.channels().list(
     part="snippet",
@@ -44,12 +43,27 @@ channels = channel.get("items", [])
 if not channels:
     raise RuntimeError("YouTube channel not found")
 
-expected = os.environ["YOUTUBE_CHANNEL_ID"]
+expected_title = os.getenv(
+    "YOUTUBE_CHANNEL_TITLE",
+    "TrendPulse Global"
+).strip()
 
-if channels[0]["id"] != expected:
-    raise RuntimeError("Wrong YouTube channel")
+expected_id = os.getenv(
+    "YOUTUBE_CHANNEL_ID", ""
+).strip()
 
-print("Connected:", channels[0]["snippet"]["title"])
+connected = channels[0]
+actual_title = connected["snippet"]["title"]
+
+if expected_id:
+    if connected["id"] != expected_id:
+        raise RuntimeError("Wrong YouTube channel ID")
+elif actual_title.casefold() != expected_title.casefold():
+    raise RuntimeError(
+        "Wrong YouTube channel: " + actual_title
+    )
+
+print("SUCCESS: Connected to", actual_title)
 
 history_file = Path("upload_history.json")
 
@@ -71,25 +85,33 @@ def save_history():
 
 
 def upload_video(path, item, index, short=False):
+    digest = hashlib.sha256()
 
-    digest = hashlib.sha256(
-        path.read_bytes()
-    ).hexdigest()
+    with path.open("rb") as stream:
+        for chunk in iter(
+            lambda: stream.read(1024 * 1024), b""
+        ):
+            digest.update(chunk)
+
+    digest = digest.hexdigest()
 
     if digest in history:
         print("Already uploaded:", path.name)
         return
 
     if short:
-        title = item.get("short_title") or item["title"]
+        title = item.get("short_title") or item.get("title")
         description = item.get("short_description", "")
     else:
-        title = item["title"]
+        title = item.get("title")
         description = item.get("description", "")
 
-    title = re.sub(r"[<>]", "", str(title)).strip()
+    title = re.sub(
+        r"[<>]", "", str(title or "TrendPulse Global")
+    ).strip()
 
     if short:
+        title = title.replace("#Shorts", "").strip()
         title = title[:92] + " #Shorts"
 
     title = title[:100]
@@ -100,19 +122,16 @@ def upload_video(path, item, index, short=False):
         hashtags = " ".join(map(str, hashtags))
 
     sources = item.get("sources", [])
-
-    if not isinstance(sources, list):
-        sources = []
-
     links = []
 
-    for source in sources:
-        if isinstance(source, str):
-            links.append(source)
-        elif isinstance(source, dict):
-            url = source.get("url") or source.get("link")
-            if url:
-                links.append(str(url))
+    if isinstance(sources, list):
+        for source in sources:
+            if isinstance(source, str):
+                links.append(source)
+            elif isinstance(source, dict):
+                url = source.get("url") or source.get("link")
+                if url:
+                    links.append(str(url))
 
     description = (
         str(description)
@@ -131,9 +150,9 @@ def upload_video(path, item, index, short=False):
         )
 
     description = re.sub(r"[<>]", "", description)
-
-    if len(description.encode("utf-8")) > 5000:
-        raise RuntimeError("Description exceeds limit")
+    description = description.encode(
+        "utf-8"
+    )[:5000].decode("utf-8", errors="ignore")
 
     body = {
         "snippet": {
@@ -163,6 +182,8 @@ def upload_video(path, item, index, short=False):
         media_body=media
     )
 
+    print("Starting upload:", path.name)
+
     response = None
 
     while response is None:
@@ -188,6 +209,7 @@ def upload_video(path, item, index, short=False):
     save_history()
 
     print("UPLOAD SUCCESS:", video_id)
+    print("Video URL: https://youtu.be/" + video_id)
 
     thumbnail = folder / f"thumbnail_{index}.jpg"
 
@@ -204,11 +226,10 @@ def upload_video(path, item, index, short=False):
             print("Thumbnail uploaded")
 
         except Exception as error:
-            print("Thumbnail failed:", error)
+            print("Thumbnail failed:", str(error))
 
 
 def main():
-
     print("TrendPulse Auto Uploader V" + VERSION)
 
     details = sorted(folder.glob("details_*.json"))
@@ -216,8 +237,9 @@ def main():
     if not details:
         raise RuntimeError("No video details found")
 
-    for file in details:
+    found = False
 
+    for file in details:
         index = file.stem.split("_")[-1]
 
         item = json.loads(
@@ -228,15 +250,15 @@ def main():
         short = folder / f"short_{index}.mp4"
 
         if video.exists():
+            found = True
             upload_video(video, item, index)
 
         if short.exists():
-            upload_video(
-                short,
-                item,
-                index,
-                short=True
-            )
+            found = True
+            upload_video(short, item, index, short=True)
+
+    if not found:
+        raise RuntimeError("No MP4 videos found")
 
     print("ALL UPLOADS COMPLETED")
 
