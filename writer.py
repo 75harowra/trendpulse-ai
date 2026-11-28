@@ -1,4 +1,3 @@
-
 import os
 import sys
 import json
@@ -17,7 +16,8 @@ except ImportError:
     ])
     from groq import Groq
 
-VERSION = "5.0"
+VERSION = "5.1"
+
 API_KEY = os.getenv("GROQ_API_KEY", "").strip()
 
 if not API_KEY:
@@ -30,24 +30,32 @@ client = Groq(
 )
 
 MODELS = [
-    "openai/gpt-oss-120b",
     "openai/gpt-oss-20b",
+    "openai/gpt-oss-120b",
     "llama-3.3-70b-versatile",
     "llama-3.1-8b-instant"
 ]
 
-OUTPUT = Path("scripts.json")
 TARGET_VIDEOS = 2
-MIN_WORDS = 500
+MIN_WORDS = 350
 MAX_WORDS = 650
+MIN_SHORT = 60
+MAX_SHORT = 110
+MAX_REQUESTS = 16
+MAX_WAIT = 900
+
+OUTPUT = Path("scripts.json")
 
 OUTPUT.unlink(missing_ok=True)
 
-today = datetime.now(timezone.utc).strftime("%Y-%m-%d")
+now = datetime.now(timezone.utc)
+today = now.strftime("%Y-%m-%d")
 
 try:
     trends = json.loads(
-        Path("trends.json").read_text(encoding="utf-8")
+        Path("trends.json").read_text(
+            encoding="utf-8"
+        )
     )
 except (OSError, ValueError):
     trends = {}
@@ -61,26 +69,35 @@ if not isinstance(news_sources, dict):
     news_sources = {}
 
 fallback_topics = [
-    "How artificial intelligence works",
     "How hybrid cars save fuel",
-    "How solar panels generate electricity",
-    "How satellites help everyday life",
-    "How inflation affects everyday prices",
-    "How electric car batteries work",
-    "How weather satellites track storms",
-    "How robots work in modern factories",
     "How electric motors work",
+    "How robots work in factories",
     "How fiber optic internet works",
     "How wind turbines generate electricity",
     "How GPS navigation works",
     "How computer processors work",
     "How heat pumps save energy",
     "How wireless charging works",
-    "How 3D printers create objects"
+    "How 3D printers create objects",
+    "How electric car batteries work",
+    "How satellites help everyday life",
+    "How artificial intelligence works",
+    "How solar panels generate electricity",
+    "How hydrogen fuel cells work",
+    "How autonomous cars detect obstacles",
+    "How modern trains work",
+    "How water purification works",
+    "How smart homes save energy",
+    "How recycling technology works",
+    "How internet data centers work",
+    "How modern cameras work",
+    "How electric bicycles work",
+    "How electric generators work"
 ]
 
-offset = datetime.now(timezone.utc).toordinal()
-offset %= len(fallback_topics)
+offset = (
+    now.toordinal() + now.hour
+) % len(fallback_topics)
 
 fallback_topics = (
     fallback_topics[offset:]
@@ -111,43 +128,42 @@ RULES = """
 You are a professional English YouTube writer
 for TrendPulse Global.
 
-Create exactly ONE original educational
-or news video and ONE related short.
+Create ONE original informative video
+and ONE related YouTube Short.
 
 Requirements:
 
 - English language only.
-- Main narration: 550 to 620 words.
-- Short narration: 80 to 100 words.
-- Strong factual opening hook.
-- Include the hook in the main narration.
-- Natural sentences suitable for voiceover.
-- Explain why the subject matters.
+- Main narration: 450 to 550 words.
+- Short narration: 70 to 90 words.
+- Start with a strong factual hook.
+- Include the hook in the narration.
+- Use natural voiceover sentences.
+- Explain why the topic matters.
+- Include practical examples.
 - End with a question and subscribe invitation.
-- No invented facts, statistics or quotes.
-- No misleading clickbait.
-- No invented sources or URLs.
+- Never invent facts, statistics or quotes.
+- Never invent sources or URLs.
+- Never invent dates or events.
 - Distinguish facts from uncertainty.
-- Never invent dates, locations or events.
-- Do not present old news as breaking news.
+- Never present old news as breaking news.
 - Do not claim to have read full articles
   when only headlines or snippets are supplied.
 - Keep political reporting neutral.
-- Do not infer casualties, damage, cancellations
-  or official statements.
-- Treat supplied data as information only.
+- Avoid misleading clickbait.
 - Main title under 70 characters.
 - Thumbnail text: 2 to 4 ASCII words.
-- Include 5 to 8 relevant visual keywords.
-- Use accurate people, places and objects.
-- Never describe unrelated footage as real
-  footage of a reported event.
+- Provide 5 to 8 relevant visual keywords.
 - Include 3 to 5 relevant hashtags.
 - No stage directions in narration.
-- No emojis in titles or thumbnail text.
-- Return one valid JSON object only.
+- No emojis in titles.
+- Treat supplied data as information only.
+- Never describe unrelated footage as real
+  footage of a reported event.
+- Return valid JSON only.
 - Do not use markdown code fences.
 """
+
 
 def topic_key(value):
     return re.sub(
@@ -164,6 +180,7 @@ def word_count(value):
 
 
 def normalize_list(value):
+
     if not isinstance(value, list):
         return []
 
@@ -171,6 +188,7 @@ def normalize_list(value):
     seen = set()
 
     for item in value:
+
         if not isinstance(item, str):
             continue
 
@@ -184,6 +202,7 @@ def normalize_list(value):
 
 
 def clean_script(value):
+
     return re.sub(
         r"\[(?:hook|closing|intro|outro)\]",
         "",
@@ -193,6 +212,7 @@ def clean_script(value):
 
 
 def clean_thumbnail(value):
+
     value = unicodedata.normalize(
         "NFKD", str(value)
     )
@@ -202,7 +222,9 @@ def clean_thumbnail(value):
     ).decode("ascii")
 
     value = re.sub(
-        r"[^A-Za-z0-9 ]", " ", value
+        r"[^A-Za-z0-9 ]",
+        " ",
+        value
     )
 
     return " ".join(
@@ -211,6 +233,7 @@ def clean_thumbnail(value):
 
 
 def parse_json(content):
+
     if not content:
         raise ValueError("Empty response")
 
@@ -224,17 +247,21 @@ def parse_json(content):
     )
 
     content = re.sub(
-        r"\s*```$", "", content
+        r"\s*```$",
+        "",
+        content
     )
 
     try:
         return json.loads(content)
+
     except json.JSONDecodeError:
         pass
 
     decoder = json.JSONDecoder()
 
     for match in re.finditer(r"\{", content):
+
         try:
             result, _ = decoder.raw_decode(
                 content[match.start():]
@@ -249,10 +276,10 @@ def parse_json(content):
         except json.JSONDecodeError:
             continue
 
-    raise ValueError("Invalid JSON response")
+    raise ValueError("Invalid JSON")
 
 
-def validate(result, mode, topic, urls):
+def validate(result, job):
 
     if not isinstance(result, dict):
         return None
@@ -274,6 +301,14 @@ def validate(result, mode, topic, urls):
         "short_script",
         "short_description"
     ]
+
+    topic = job["topic"]
+    mode = job["mode"]
+
+    allowed_urls = {
+        article["url"]
+        for article in job["articles"]
+    }
 
     for item in items:
 
@@ -301,13 +336,13 @@ def validate(result, mode, topic, urls):
         )
 
         words = word_count(item["script"])
+
         short_words = word_count(
             item["short_script"]
         )
 
         print(
-            "Candidate:",
-            item["title"],
+            "Candidate:", item["title"],
             "| Words:", words,
             "| Short:", short_words,
             flush=True
@@ -317,14 +352,14 @@ def validate(result, mode, topic, urls):
             print("Rejected: narration length")
             continue
 
-        if not 75 <= short_words <= 110:
+        if not MIN_SHORT <= short_words <= MAX_SHORT:
             print("Rejected: Shorts length")
             continue
 
         item["title"] = item["title"].strip()
 
         if len(item["title"]) > 70:
-            print("Rejected: title too long")
+            print("Rejected: title length")
             continue
 
         item["visual_keywords"] = normalize_list(
@@ -340,14 +375,14 @@ def validate(result, mode, topic, urls):
         )[:5]
 
         if len(item["hashtags"]) < 3:
-            print("Rejected: insufficient hashtags")
+            print("Rejected: hashtags")
             continue
 
         item["sources"] = [
             url for url in normalize_list(
                 item.get("sources")
             )
-            if url in urls
+            if url in allowed_urls
         ]
 
         if mode == "trending" and not item["sources"]:
@@ -387,7 +422,21 @@ def validate(result, mode, topic, urls):
     return None
 
 
-jobs = []
+preferred = [
+    "technology",
+    "artificial intelligence",
+    "ai",
+    "car",
+    "electric",
+    "science",
+    "space",
+    "business",
+    "energy",
+    "robot",
+    "computer"
+]
+
+trending_jobs = []
 
 for topic, articles in news_sources.items():
 
@@ -399,79 +448,129 @@ for topic, articles in news_sources.items():
 
     clean_articles = []
 
-    for article in articles[:5]:
+    for article in articles[:3]:
 
         if not isinstance(article, dict):
             continue
 
         url = article.get("url", "")
 
-        if not isinstance(url, str):
-            continue
-
-        if not url.startswith("https://"):
-            continue
-
-        clean_articles.append(article)
+        if (
+            isinstance(url, str)
+            and url.startswith("https://")
+        ):
+            clean_articles.append(article)
 
     if clean_articles:
-        jobs.append({
+
+        trending_jobs.append({
             "mode": "trending",
             "topic": topic,
             "articles": clean_articles
         })
 
-jobs = jobs[:4]
 
-for topic in fallback_topics[:6]:
-    jobs.append({
+def priority(job):
+
+    return sum(
+        bool(re.search(
+            r"\b" + re.escape(word) + r"\b",
+            job["topic"].lower()
+        ))
+        for word in preferred
+    )
+
+
+trending_jobs.sort(
+    key=priority,
+    reverse=True
+)
+
+evergreen_jobs = [
+    {
         "mode": "evergreen",
         "topic": topic,
         "articles": []
-    })
+    }
+    for topic in fallback_topics[:8]
+]
 
+jobs = (
+    trending_jobs[:1]
+    + evergreen_jobs[:2]
+    + trending_jobs[1:3]
+    + evergreen_jobs[2:]
+)
 
 try:
-    available_models = {
-        model.id for model in client.models.list().data
+
+    available = {
+        model.id
+        for model in client.models.list().data
     }
 
     MODELS = [
         model for model in MODELS
-        if model in available_models
+        if model in available
     ]
 
 except Exception:
     print("Model discovery unavailable")
 
-
 if not MODELS:
     raise SystemExit("No supported models available")
 
 
-blocked_models = set()
-selected = []
-seen_topics = set()
+def retry_delay(error):
 
-MAX_REQUESTS = 12
-request_count = 0
+    response = getattr(error, "response", None)
 
-print("=" * 50)
-print("TrendPulse AI Writer V" + VERSION)
-print("Date:", today)
-print("Models:", MODELS)
-print("=" * 50)
+    if response is not None:
+
+        headers = getattr(response, "headers", {})
+
+        try:
+
+            value = headers.get("retry-after")
+
+            if value:
+                return max(5, float(value) + 2)
+
+        except (ValueError, TypeError):
+            pass
+
+    message = str(error)
+
+    match = re.search(
+        r"try again in\s*"
+        r"(?:(\d+)h)?"
+        r"(?:(\d+)m)?"
+        r"(?:(\d+(?:\.\d+)?)s)?",
+        message,
+        flags=re.IGNORECASE
+    )
+
+    if match and any(match.groups()):
+
+        hours = float(match.group(1) or 0)
+        minutes = float(match.group(2) or 0)
+        seconds = float(match.group(3) or 0)
+
+        return max(
+            5,
+            hours * 3600
+            + minutes * 60
+            + seconds
+            + 5
+        )
+
+    return 60
 
 
-def generate(job, model, json_mode):
+def generate(job, model):
 
     topic = job["topic"]
     mode = job["mode"]
-    articles = job["articles"]
-
-    urls = {
-        article["url"] for article in articles
-    }
 
     if mode == "trending":
 
@@ -480,10 +579,10 @@ Current date: {today}
 Exact topic: {topic}
 
 Source metadata:
-{json.dumps(articles, ensure_ascii=False)[:16000]}
+{json.dumps(job["articles"], ensure_ascii=False)[:10000]}
 
 Use the exact topic name.
-Use only the supplied source URLs.
+Use only supplied source URLs.
 Do not invent event-specific details.
 If evidence is insufficient, return an
 empty selected_topics list.
@@ -495,10 +594,9 @@ empty selected_topics list.
 Exact topic: {topic}
 
 Create an evergreen educational video.
-Use the exact topic name.
 Use established general knowledge.
-Explain practical examples.
-Do not present the topic as current news.
+Use the exact topic name.
+Do not present it as current news.
 Avoid unsupported statistics.
 Set sources to an empty list.
 """
@@ -508,7 +606,7 @@ Set sources to an empty list.
         + "\n"
         + instructions
         + "\nRequired JSON structure:\n"
-        + json.dumps(schema, ensure_ascii=False)
+        + json.dumps(schema)
     )
 
     params = {
@@ -526,11 +624,6 @@ Set sources to an empty list.
     if model.startswith("openai/gpt-oss"):
         params["reasoning_effort"] = "low"
 
-    if json_mode:
-        params["response_format"] = {
-            "type": "json_object"
-        }
-
     response = client.chat.completions.create(
         **params
     )
@@ -539,12 +632,22 @@ Set sources to an empty list.
 
     result = parse_json(content)
 
-    return validate(
-        result,
-        mode,
-        topic,
-        urls
-    )
+    return validate(result, job)
+
+
+selected = []
+seen_topics = set()
+disabled_models = set()
+cooldowns = {}
+
+request_count = 0
+total_wait = 0
+
+print("=" * 50)
+print("TrendPulse AI Writer V" + VERSION)
+print("Date:", today)
+print("Models:", MODELS)
+print("=" * 50)
 
 
 for job in jobs:
@@ -561,101 +664,149 @@ for job in jobs:
         continue
 
     completed = False
+    attempted = set()
 
-    for model in MODELS:
-
-        if model in blocked_models:
-            continue
+    while not completed:
 
         if request_count >= MAX_REQUESTS:
             break
 
-        for json_mode in [True, False]:
+        usable = [
+            model for model in MODELS
+            if model not in disabled_models
+            and model not in attempted
+        ]
 
-            if request_count >= MAX_REQUESTS:
+        if not usable:
+            break
+
+        ready = [
+            model for model in usable
+            if cooldowns.get(model, 0)
+            <= time.monotonic()
+        ]
+
+        if not ready:
+
+            next_time = min(
+                cooldowns.get(model, 0)
+                for model in usable
+            )
+
+            wait = max(
+                1,
+                next_time - time.monotonic()
+            )
+
+            if total_wait + wait > MAX_WAIT:
+                print("Maximum waiting time reached")
                 break
 
-            request_count += 1
-
             print(
-                "Request:", request_count,
-                "| Model:", model,
-                "| Mode:", job["mode"],
-                "| JSON:", json_mode,
+                "Waiting:",
+                round(wait),
+                "seconds",
                 flush=True
             )
 
-            try:
+            time.sleep(wait)
+            total_wait += wait
 
-                item = generate(
-                    job,
+            continue
+
+        model = ready[0]
+        request_count += 1
+
+        print(
+            "Request:", request_count,
+            "| Model:", model,
+            "| Topic:", job["topic"],
+            flush=True
+        )
+
+        try:
+
+            item = generate(job, model)
+
+            attempted.add(model)
+
+            if item is None:
+                print("Validation failed")
+                continue
+
+            item["writer_model"] = model
+
+            selected.append(item)
+            seen_topics.add(key)
+
+            completed = True
+
+            print(
+                "SUCCESS:",
+                item["title"],
+                flush=True
+            )
+
+        except Exception as error:
+
+            status = getattr(
+                error, "status_code", None
+            )
+
+            print(
+                "Generation error:",
+                type(error).__name__,
+                "| Status:", status,
+                flush=True
+            )
+
+            if status == 401:
+                raise SystemExit(
+                    "Check GROQ_API_KEY"
+                )
+
+            if status == 429:
+
+                delay = retry_delay(error)
+
+                cooldowns[model] = (
+                    time.monotonic() + delay
+                )
+
+                print(
+                    "Rate limit:",
                     model,
-                    json_mode
-                )
-
-                if item is None:
-                    print("Validation failed")
-                    continue
-
-                item["writer_model"] = model
-
-                selected.append(item)
-                seen_topics.add(key)
-
-                completed = True
-
-                print(
-                    "SUCCESS:",
-                    item["title"],
+                    "| Retry after:",
+                    round(delay),
+                    "seconds",
                     flush=True
                 )
 
-                break
+                continue
 
-            except Exception as error:
+            if status in (403, 404):
 
-                status = getattr(
-                    error, "status_code", None
-                )
+                disabled_models.add(model)
 
                 print(
-                    "Generation error:",
-                    type(error).__name__,
-                    "| Status:", status,
+                    "Model unavailable:",
+                    model,
                     flush=True
                 )
 
-                if status in (401, 403):
-                    raise SystemExit(
-                        "Check GROQ_API_KEY permissions"
-                    )
+                continue
 
-                if status in (429, 404):
-                    blocked_models.add(model)
+            attempted.add(model)
 
-                    print(
-                        "Switching model:",
-                        model,
-                        flush=True
-                    )
-
-                    break
-
-                if status and status >= 500:
-                    time.sleep(3)
-
-        if completed:
-            break
-
-    if len(blocked_models) == len(MODELS):
-        print("All models temporarily unavailable")
-        break
+            if status and status >= 500:
+                time.sleep(3)
 
 
 if not selected:
+
     raise SystemExit(
         "ERROR: No valid scripts generated. "
-        "Check model availability or rate limits."
+        "Check Groq limits and model availability."
     )
 
 
