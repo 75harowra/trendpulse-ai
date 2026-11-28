@@ -30,9 +30,8 @@ youtube = build(
     cache_discovery=False
 )
 
-folder = Path("videos")
-privacy = os.getenv("YOUTUBE_PRIVACY", "private")
-
+folder = Path("videos") 
+privacy = os.getenv("YOUTUBE_PRIVACY", "public")
 channel = youtube.channels().list(
     part="snippet",
     mine=True
