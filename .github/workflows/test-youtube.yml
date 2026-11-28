@@ -1,0 +1,63 @@
+name: Test YouTube Connection
+
+on:
+  workflow_dispatch:
+
+jobs:
+  test-youtube:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Test Google OAuth
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+        run: |
+          python - <<'PY'
+          import os
+          import json
+          import urllib.request
+          import urllib.parse
+          import urllib.error
+
+          data = urllib.parse.urlencode({
+              "client_id": os.environ["YOUTUBE_CLIENT_ID"].strip(),
+              "client_secret": os.environ["YOUTUBE_CLIENT_SECRET"].strip(),
+              "refresh_token": os.environ["YOUTUBE_REFRESH_TOKEN"].strip(),
+              "grant_type": "refresh_token"
+          }).encode()
+
+          try:
+              request = urllib.request.Request(
+                  "https://oauth2.googleapis.com/token",
+                  data=data
+              )
+              with urllib.request.urlopen(request) as response:
+                  result = json.load(response)
+
+              print("SUCCESS: Google OAuth connected")
+
+              request = urllib.request.Request(
+                  "https://www.googleapis.com/youtube/v3/channels?part=snippet&mine=true",
+                  headers={
+                      "Authorization": "Bearer " + result["access_token"]
+                  }
+              )
+
+              with urllib.request.urlopen(request) as response:
+                  channels = json.load(response)
+
+              if not channels.get("items"):
+                  raise SystemExit("ERROR: No YouTube channel found")
+
+              for channel in channels["items"]:
+                  print("Connected channel:", channel["snippet"]["title"])
+
+              print("SUCCESS: YouTube connection verified")
+
+          except urllib.error.HTTPError as error:
+              result = json.loads(error.read())
+              print("ERROR:", result.get("error"))
+              print("DESCRIPTION:", result.get("error_description", "Check API permissions"))
+              raise SystemExit(1)
+          PY
