@@ -14,9 +14,9 @@ on:
           - short
 
   schedule:
-    - cron: '0 10 * * *'
-    - cron: '0 13 * * *'
-    - cron: '0 17 * * *'
+    - cron: '15 10 * * *'
+    - cron: '15 13 * * *'
+    - cron: '15 17 * * *'
 
 permissions:
   contents: write
@@ -47,7 +47,7 @@ jobs:
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             echo "UPLOAD_MODE=$MANUAL_MODE" >> "$GITHUB_ENV"
-          elif [ "$SCHEDULE" = "0 10 * * *" ]; then
+          elif [ "$SCHEDULE" = "15 10 * * *" ]; then
             echo "UPLOAD_MODE=long" >> "$GITHUB_ENV"
           else
             echo "UPLOAD_MODE=short" >> "$GITHUB_ENV"
