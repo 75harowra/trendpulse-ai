@@ -1,3 +1,4 @@
+
 import os
 import json
 import re
@@ -9,7 +10,12 @@ from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
-VERSION = "2.0"
+VERSION = "3.0"
+
+MODE = os.getenv("UPLOAD_MODE", "long").strip().lower()
+
+if MODE not in ("long", "short"):
+    raise RuntimeError("Invalid upload mode")
 
 credentials = Credentials(
     token=None,
@@ -30,8 +36,9 @@ youtube = build(
     cache_discovery=False
 )
 
-folder = Path("videos") 
+folder = Path("videos")
 privacy = os.getenv("YOUTUBE_PRIVACY", "public")
+
 channel = youtube.channels().list(
     part="snippet",
     mine=True
@@ -63,6 +70,7 @@ elif actual_title.casefold() != expected_title.casefold():
     )
 
 print("SUCCESS: Connected to", actual_title)
+print("UPLOAD MODE:", MODE)
 
 history_file = Path("upload_history.json")
 
@@ -84,6 +92,7 @@ def save_history():
 
 
 def upload_video(path, item, index, short=False):
+
     digest = hashlib.sha256()
 
     with path.open("rb") as stream:
@@ -96,7 +105,7 @@ def upload_video(path, item, index, short=False):
 
     if digest in history:
         print("Already uploaded:", path.name)
-        return
+        return False
 
     if short:
         title = item.get("short_title") or item.get("title")
@@ -110,7 +119,10 @@ def upload_video(path, item, index, short=False):
     ).strip()
 
     if short:
-        title = title.replace("#Shorts", "").strip()
+        title = re.sub(
+            r"#shorts", "", title, flags=re.IGNORECASE
+        ).strip()
+
         title = title[:92] + " #Shorts"
 
     title = title[:100]
@@ -149,6 +161,7 @@ def upload_video(path, item, index, short=False):
         )
 
     description = re.sub(r"[<>]", "", description)
+
     description = description.encode(
         "utf-8"
     )[:5000].decode("utf-8", errors="ignore")
@@ -202,7 +215,8 @@ def upload_video(path, item, index, short=False):
     history[digest] = {
         "video_id": video_id,
         "title": title,
-        "privacy": privacy
+        "privacy": privacy,
+        "mode": MODE
     }
 
     save_history()
@@ -227,8 +241,11 @@ def upload_video(path, item, index, short=False):
         except Exception as error:
             print("Thumbnail failed:", str(error))
 
+    return True
+
 
 def main():
+
     print("TrendPulse Auto Uploader V" + VERSION)
 
     details = sorted(folder.glob("details_*.json"))
@@ -239,27 +256,40 @@ def main():
     found = False
 
     for file in details:
+
         index = file.stem.split("_")[-1]
 
         item = json.loads(
             file.read_text(encoding="utf-8")
         )
 
-        video = folder / f"video_{index}.mp4"
-        short = folder / f"short_{index}.mp4"
+        if MODE == "long":
+            path = folder / f"video_{index}.mp4"
+        else:
+            path = folder / f"short_{index}.mp4"
 
-        if video.exists():
-            found = True
-            upload_video(video, item, index)
+        if not path.exists():
+            continue
 
-        if short.exists():
-            found = True
-            upload_video(short, item, index, short=True)
+        found = True
+
+        uploaded = upload_video(
+            path,
+            item,
+            index,
+            short=(MODE == "short")
+        )
+
+        if uploaded:
+            print("SUCCESS: ONE VIDEO PUBLISHED")
+            return
 
     if not found:
-        raise RuntimeError("No MP4 videos found")
+        raise RuntimeError(
+            "No MP4 found for mode: " + MODE
+        )
 
-    print("ALL UPLOADS COMPLETED")
+    print("No new videos to upload")
 
 
 if __name__ == "__main__":
