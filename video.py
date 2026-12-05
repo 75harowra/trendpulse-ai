@@ -1,3 +1,4 @@
+
 import os
 import json
 import math
@@ -9,9 +10,10 @@ import tempfile
 import textwrap
 from pathlib import Path
 
-VERSION = "5.0 Anti-Repeat"
+VERSION = "5.1 Cinematic Anti-Repeat"
+
 KEY = os.getenv("PIXABAY_API_KEY", "").strip()
-MODE = os.getenv("UPLOAD_MODE", "long")
+MODE = os.getenv("UPLOAD_MODE", "long").strip()
 
 FPS = 25
 SCENE_TIME = 5
@@ -29,8 +31,7 @@ HASHES = set()
 
 def ffmpeg(args):
     subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error"]
-        + args,
+        ["ffmpeg", "-y", "-loglevel", "error"] + args,
         check=True
     )
 
@@ -53,7 +54,7 @@ def search(query, kind):
 
     params = {
         "key": KEY,
-        "q": query,
+        "q": query[:100],
         "per_page": 50,
         "safesearch": "true"
     }
@@ -75,10 +76,11 @@ def search(query, kind):
 def download(url, path):
 
     with SESSION.get(
-        url, stream=True, timeout=45
+        url, stream=True, timeout=60
     ) as response:
 
         response.raise_for_status()
+
         size = 0
 
         with path.open("wb") as file:
@@ -87,7 +89,7 @@ def download(url, path):
 
                 size += len(chunk)
 
-                if size > 45 * 1024 * 1024:
+                if size > 60 * 1024 * 1024:
                     raise ValueError("Media too large")
 
                 file.write(chunk)
@@ -97,44 +99,82 @@ def collect(item, folder, count):
 
     files = []
     credits = []
+    pools = []
 
     queries = item.get("visual_keywords", [])
-    queries = list(dict.fromkeys(queries))
 
-    for kind in ["video", "image"]:
+    if isinstance(queries, str):
+        queries = [queries]
 
-        for query in queries:
+    queries = list(dict.fromkeys(
+        str(q).strip() for q in queries if q
+    ))
+
+    if not queries:
+        raise RuntimeError("Missing visual keywords")
+
+    for query in queries:
+
+        for kind in ["video", "image"]:
 
             try:
+
                 hits = search(query, kind)
-            except Exception:
-                continue
 
-            added = 0
-
-            for hit in hits:
-
-                if len(files) >= count:
-                    return files, credits
-
-                identity = (kind, hit.get("id"))
-
-                if identity in USED:
-                    continue
-
-                tags = hit.get("tags", "").lower()
-
-                words = re.findall(
+                words = set(re.findall(
                     r"[a-z0-9]+", query.lower()
-                )
+                ))
 
-                words = [
+                words = {
                     w for w in words if len(w) > 2
+                }
+
+                def relevance(hit):
+
+                    tags = set(re.findall(
+                        r"[a-z0-9]+",
+                        hit.get("tags", "").lower()
+                    ))
+
+                    return len(words & tags)
+
+                hits = [
+                    hit for hit in hits
+                    if relevance(hit) > 0
                 ]
 
-                if not words or not all(
-                    w in tags for w in words
-                ):
+                hits.sort(
+                    key=relevance,
+                    reverse=True
+                )
+
+                if hits:
+                    pools.append([
+                        query, kind, hits
+                    ])
+
+            except Exception as error:
+
+                print("Search warning:", error)
+
+    while pools and len(files) < count:
+
+        active = []
+
+        for query, kind, hits in pools:
+
+            if len(files) >= count:
+                break
+
+            while hits:
+
+                hit = hits.pop(0)
+
+                identity = (
+                    kind, hit.get("id")
+                )
+
+                if identity in USED:
                     continue
 
                 if kind == "video":
@@ -169,9 +209,10 @@ def collect(item, folder, count):
                     ).hexdigest()
 
                     if digest in HASHES:
-                        raise ValueError("Duplicate")
+                        raise ValueError("Duplicate media")
 
                     if kind == "video":
+
                         if duration(path) < SCENE_TIME:
                             raise ValueError("Short clip")
 
@@ -190,24 +231,27 @@ def collect(item, folder, count):
                         "sha256": digest
                     })
 
-                    added += 1
-
                     print(
                         "Unique media:",
                         len(files), "/", count,
                         flush=True
                     )
 
-                    if added >= 12:
-                        break
+                    break
 
                 except Exception:
+
                     path.unlink(missing_ok=True)
+
+            if hits:
+                active.append([query, kind, hits])
+
+        pools = active
 
     return files, credits
 
 
-def make_scene(source, target, seconds, w, h):
+def make_scene(source, target, seconds, w, h, number=0):
 
     frames = max(1, math.ceil(seconds * FPS))
 
@@ -219,18 +263,34 @@ def make_scene(source, target, seconds, w, h):
 
     if source.suffix == ".jpg":
 
+        zoom = (
+            "min(1.02+on*0.0007,1.12)"
+            if number % 2 == 0
+            else "max(1.12-on*0.0007,1.02)"
+        )
+
         filters = (
-            base
-            + ",zoompan=z='min(zoom+0.0008,1.12)'"
-            + ":x='iw/2-iw/zoom/2'"
-            + ":y='ih/2-ih/zoom/2'"
-            + f":d={frames}:s={w}x{h}:fps={FPS}"
-            + ",setsar=1"
+            f"scale={w*2}:{h*2}:"
+            "force_original_aspect_ratio=increase,"
+            f"crop={w*2}:{h*2},"
+            f"zoompan=z='{zoom}'"
+            ":x='iw/2-iw/zoom/2'"
+            ":y='ih/2-ih/zoom/2'"
+            f":d={frames}:s={w}x{h}:fps={FPS},"
+            "setsar=1"
         )
 
     else:
 
-        filters = base + f",fps={FPS},setsar=1"
+        filters = (
+            base
+            + f",fps={FPS},setsar=1"
+        )
+
+    filters += (
+        ",eq=contrast=1.025:"
+        "saturation=1.04"
+    )
 
     ffmpeg([
         "-i", str(source),
@@ -240,7 +300,7 @@ def make_scene(source, target, seconds, w, h):
         "-c:v", "libx264",
         "-threads", "2",
         "-preset", "veryfast",
-        "-crf", "23",
+        "-crf", "21",
         "-pix_fmt", "yuv420p",
         str(target)
     ])
@@ -260,7 +320,9 @@ def render(index, item):
         else (1920, 1080)
     )
 
-    audio = Path(f"audio/{prefix}_{index}.mp3")
+    audio = Path(
+        f"audio/{prefix}_{index}.mp3"
+    )
 
     if not audio.exists():
         raise FileNotFoundError(audio)
@@ -308,7 +370,7 @@ def render(index, item):
             scene = folder / f"scene_{n}.mp4"
 
             make_scene(
-                source, scene, seconds, w, h
+                source, scene, seconds, w, h, n
             )
 
             scenes.append(scene)
@@ -337,13 +399,15 @@ def render(index, item):
             f"drawtext=fontfile={FONT}:"
             "text='TRENDPULSE GLOBAL':"
             "fontsize=30:fontcolor=white:"
-            "box=1:boxcolor=black@0.7:"
+            "box=1:boxcolor=black@0.65:"
+            "boxborderw=10:"
             "x=30:y=30,"
             f"drawtext=fontfile={FONT}:"
             "text='Illustrative footage':"
             "fontsize=22:fontcolor=white:"
-            "box=1:boxcolor=black@0.7:"
-            "x=30:y=80"
+            "box=1:boxcolor=black@0.65:"
+            "boxborderw=6:"
+            "x=30:y=90"
         )
 
         for directory in [
@@ -357,12 +421,18 @@ def render(index, item):
             if srt.exists() and srt.stat().st_size:
 
                 local = folder / "captions.srt"
-                local.write_bytes(srt.read_bytes())
+
+                local.write_bytes(
+                    srt.read_bytes()
+                )
+
+                margin = 35 if short else 20
 
                 filters += (
                     f",subtitles={local}:"
                     "force_style='FontSize=15,"
-                    "Outline=2,Bold=1,Alignment=2'"
+                    "Outline=2,Bold=1,"
+                    f"Alignment=2,MarginV={margin}'"
                 )
 
                 break
@@ -378,16 +448,20 @@ def render(index, item):
             "-c:v", "libx264",
             "-preset", "veryfast",
             "-threads", "2",
-            "-crf", "22",
+            "-crf", "20",
+            "-pix_fmt", "yuv420p",
             "-c:a", "aac",
             "-b:a", "192k",
+            "-af", "loudnorm=I=-16:TP=-1.5:LRA=11",
             "-t", str(total),
             "-movflags", "+faststart",
             str(target)
         ])
 
         if duration(target) + 0.1 < total:
+
             target.unlink(missing_ok=True)
+
             raise RuntimeError("Incomplete video")
 
         headline = str(
@@ -396,13 +470,15 @@ def render(index, item):
         )
 
         headline = textwrap.fill(
-            headline.upper(), width=17
+            headline.upper()[:75],
+            width=22
         )
 
         textfile = folder / "title.txt"
 
         textfile.write_text(
-            headline, encoding="utf-8"
+            headline,
+            encoding="utf-8"
         )
 
         thumb = OUT / f"thumbnail_{index}.jpg"
@@ -412,10 +488,12 @@ def render(index, item):
             "force_original_aspect_ratio=increase,"
             "crop=1280:720,"
             "drawbox=x=0:y=430:w=iw:h=290:"
-            "color=black@0.8:t=fill,"
+            "color=black@0.85:t=fill,"
+            "drawbox=x=0:y=420:w=iw:h=10:"
+            "color=red:t=fill,"
             f"drawtext=fontfile={FONT}:"
             f"textfile={textfile}:expansion=none:"
-            "fontsize=65:fontcolor=yellow:"
+            "fontsize=48:fontcolor=yellow:"
             "x=(w-tw)/2:y=440+(270-th)/2"
         )
 
@@ -423,7 +501,7 @@ def render(index, item):
             "-i", str(scenes[0]),
             "-vf", thumb_filter,
             "-frames:v", "1",
-            "-q:v", "3",
+            "-q:v", "2",
             str(thumb)
         ])
 
@@ -446,7 +524,11 @@ def render(index, item):
         })
 
         (OUT / f"details_{index}.json").write_text(
-            json.dumps(details, indent=2),
+            json.dumps(
+                details,
+                indent=2,
+                ensure_ascii=False
+            ),
             encoding="utf-8"
         )
 
@@ -489,6 +571,7 @@ def main():
             render(index, item)
 
             print("PRODUCTION SUCCESS")
+
             return
 
         except Exception as error:
