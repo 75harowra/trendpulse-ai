@@ -1,3 +1,4 @@
+
 import os
 import json
 import re
@@ -12,10 +13,12 @@ from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
-VERSION = "4.0 Anti-Duplicate"
+VERSION = "4.1 Smart Upload"
 
 MODE = os.getenv("UPLOAD_MODE", "long").strip()
 PRIVACY = os.getenv("YOUTUBE_PRIVACY", "public")
+
+MAX_DESCRIPTION = 4900
 
 if MODE not in ("long", "short"):
     raise RuntimeError("Invalid upload mode")
@@ -32,20 +35,26 @@ if not isinstance(history, dict):
 
 
 def normalize(value):
+
     value = str(value).lower()
+
     value = re.sub(r"#shorts\b", "", value)
+
     value = re.sub(
         r"\be[\s-]*bikes?\b",
         "electric bicycle",
         value
     )
+
     return re.sub(
         r"[^a-z0-9]+", " ", value
     ).strip()
 
 
 def url_key(value):
+
     parts = urlsplit(value)
+
     return (
         parts.netloc.lower()
         + parts.path.rstrip("/")
@@ -53,9 +62,11 @@ def url_key(value):
 
 
 def file_hash(path):
+
     digest = hashlib.sha256()
 
     with path.open("rb") as file:
+
         for chunk in iter(
             lambda: file.read(1048576), b""
         ):
@@ -65,6 +76,7 @@ def file_hash(path):
 
 
 def save_history():
+
     temp = HISTORY.with_suffix(".tmp")
 
     temp.write_text(
@@ -77,6 +89,165 @@ def save_history():
     )
 
     temp.replace(HISTORY)
+
+
+def clean_text(value):
+
+    return (
+        str(value or "")
+        .replace("<", "")
+        .replace(">", "")
+        .replace("\x00", "")
+        .strip()
+    )
+
+
+def byte_length(value):
+
+    return len(value.encode("utf-8"))
+
+
+def truncate(value, limit):
+
+    if limit <= 0:
+        return ""
+
+    if byte_length(value) <= limit:
+        return value
+
+    return (
+        value.encode("utf-8")[:limit]
+        .decode("utf-8", errors="ignore")
+        .rstrip()
+    )
+
+
+def build_description(item, index, sources):
+
+    field = (
+        "short_description"
+        if MODE == "short"
+        else "description"
+    )
+
+    original = clean_text(
+        item.get(field, "")
+    )
+
+    hashtags = [
+        clean_text(tag)
+        for tag in item.get("hashtags", [])
+    ][:5]
+
+    sections = []
+
+    if sources:
+
+        sections.append(
+            "News sources:\n"
+            + "\n".join(sources)
+        )
+
+    sections.append(
+        "Illustrative footage. "
+        "Stock visuals are used for illustration."
+    )
+
+    credit_file = FOLDER / f"sources_{index}.json"
+
+    credits = []
+
+    if credit_file.exists():
+
+        records = json.loads(
+            credit_file.read_text(
+                encoding="utf-8"
+            )
+        )
+
+        for record in records:
+
+            author = clean_text(
+                record.get("author", "")
+            )
+
+            page = clean_text(
+                record.get("page", "")
+            )
+
+            line = " - ".join(
+                x for x in [author, page] if x
+            )
+
+            if line:
+                credits.append(line)
+
+        credits = list(
+            dict.fromkeys(credits)
+        )
+
+    if credits:
+
+        sections.append(
+            "Media credits: Pixabay\n"
+            "Pixabay Content License\n"
+            "https://pixabay.com/service/license-summary/\n"
+            + "\n".join(credits)
+        )
+
+    elif item.get("media_credits"):
+
+        sections.append(
+            "Media credits:\n"
+            + clean_text(
+                item["media_credits"]
+            )
+        )
+
+    if hashtags:
+
+        sections.append(
+            " ".join(hashtags)
+        )
+
+    footer = "\n\n".join(sections)
+
+    if byte_length(footer) > MAX_DESCRIPTION:
+
+        raise ValueError(
+            "Required sources and credits exceed "
+            "description limit"
+        )
+
+    available = (
+        MAX_DESCRIPTION
+        - byte_length(footer)
+        - 2
+    )
+
+    summary = truncate(
+        original,
+        available
+    )
+
+    description = "\n\n".join(
+        x for x in [summary, footer] if x
+    )
+
+    if byte_length(description) > MAX_DESCRIPTION:
+
+        raise RuntimeError(
+            "Description validation failed"
+        )
+
+    print(
+        "Description:",
+        byte_length(description),
+        "bytes",
+        flush=True
+    )
+
+    return description
 
 
 credentials = Credentials(
@@ -126,11 +297,17 @@ matches = [
 ]
 
 if len(matches) != 1:
-    raise RuntimeError("Wrong YouTube channel")
+
+    raise RuntimeError(
+        "Wrong YouTube channel"
+    )
 
 channel = matches[0]
 
-print("Connected:", channel["snippet"]["title"])
+print(
+    "Connected:",
+    channel["snippet"]["title"]
+)
 
 published = set()
 used_sources = set()
@@ -141,10 +318,15 @@ for entry in history.values():
         continue
 
     for field in [
-        "title", "topic", "short_title", "long_title"
+        "title",
+        "topic",
+        "short_title",
+        "long_title"
     ]:
 
-        value = normalize(entry.get(field, ""))
+        value = normalize(
+            entry.get(field, "")
+        )
 
         if value:
             published.add(value)
@@ -212,6 +394,7 @@ def duplicate(value):
             return True
 
         previous = set(old.split()) - stop
+
         union = tokens | previous
         overlap = tokens & previous
 
@@ -223,7 +406,10 @@ def duplicate(value):
     return False
 
 
-prefix = "short" if MODE == "short" else "video"
+prefix = (
+    "short" if MODE == "short"
+    else "video"
+)
 
 print("TrendPulse Upload", VERSION)
 print("Mode:", MODE)
@@ -240,45 +426,64 @@ for metadata in sorted(
     if not video.exists():
         continue
 
+    if video.stat().st_size == 0:
+        continue
+
     item = json.loads(
-        metadata.read_text(encoding="utf-8")
+        metadata.read_text(
+            encoding="utf-8"
+        )
     )
 
-    topic = item.get("topic", "").strip()
+    topic = clean_text(
+        item.get("topic", "")
+    )
 
     if MODE == "short":
 
-        title = item.get("short_title", "").strip()
-
-        description = item.get(
-            "short_description", ""
+        title = clean_text(
+            item.get("short_title", "")
         )
 
     else:
 
-        title = item.get("title", "").strip()
-
-        description = item.get(
-            "description", ""
+        title = clean_text(
+            item.get("title", "")
         )
 
     if not topic or not title:
         continue
 
-    if MODE == "short" and "#shorts" not in title.lower():
+    if MODE == "short":
+
+        title = re.sub(
+            r"#shorts\b",
+            "",
+            title,
+            flags=re.IGNORECASE
+        ).strip()
+
+        title = title[:92].rstrip()
         title += " #Shorts"
 
-    if len(title) > 100:
-        continue
+    else:
+
+        title = title[:100].rstrip()
 
     digest = file_hash(video)
 
     if digest in history:
+
         print("Skipped duplicate file")
         continue
 
     if duplicate(title) or duplicate(topic):
-        print("Skipped duplicate topic:", topic)
+
+        print(
+            "Skipped duplicate topic:",
+            topic
+        )
+
         continue
 
     sources = [
@@ -287,38 +492,33 @@ for metadata in sorted(
         and url.startswith("https://")
     ]
 
+    sources = list(
+        dict.fromkeys(sources)
+    )
+
     if any(
         url_key(url) in used_sources
         for url in sources
     ):
+
         print("Skipped duplicate sources")
         continue
 
-    hashtags = [
-        str(tag)
-        for tag in item.get("hashtags", [])
-    ][:5]
+    try:
 
-    if sources:
-        description += (
-            "\n\nNews sources:\n"
-            + "\n".join(sources)
+        description = build_description(
+            item,
+            index,
+            sources
         )
 
-    description += (
-        "\n\nIllustrative footage."
-        "\n\n" + " ".join(hashtags)
-    )
+    except ValueError as error:
 
-    credits = item.get("media_credits", "")
-
-    if credits:
-        description += (
-            "\n\nMedia credits:\n" + credits
+        print(
+            "Skipped:",
+            str(error)
         )
 
-    if len(description.encode("utf-8")) > 5000:
-        print("Skipped: description too long")
         continue
 
     body = {
@@ -334,7 +534,11 @@ for metadata in sorted(
         }
     }
 
-    print("Uploading:", title, flush=True)
+    print(
+        "Uploading:",
+        title,
+        flush=True
+    )
 
     result = youtube.videos().insert(
         part="snippet,status",
@@ -364,11 +568,14 @@ for metadata in sorted(
 
     save_history()
 
-    thumbnail = FOLDER / f"thumbnail_{index}.jpg"
+    thumbnail = (
+        FOLDER / f"thumbnail_{index}.jpg"
+    )
 
     if MODE == "long" and thumbnail.exists():
 
         try:
+
             youtube.thumbnails().set(
                 videoId=video_id,
                 media_body=MediaFileUpload(
@@ -386,10 +593,19 @@ for metadata in sorted(
 
     print("SUCCESS: YouTube upload")
     print("Video ID:", video_id)
+
+    print(
+        "VIDEO URL:",
+        f"https://youtu.be/{video_id}"
+    )
+
     print("Upload history saved")
 
     break
 
 else:
-    print("No unique video available")
-    print("Duplicate publishing prevented")
+
+    raise RuntimeError(
+        "No eligible video uploaded. "
+        "Check duplicate and description logs."
+    )
