@@ -1,12 +1,12 @@
 {
   "53157252d99cb3deb6924c5997e3ce84e7aacc29932ffecf41cc50e167cfe6f3": {
     "video_id": "HeEKxTtEiWs",
-    "title": "How Electric Bicycles Work: Inside the Power of Pedal\u2011Assist",
+    "title": "How Electric Bicycles Work: Inside the Power of Pedal‑Assist",
     "privacy": "public"
   },
   "69949f3a76db05887c9689e7fa9013a7aba8d64bd1f1d3091994715845f24fc2": {
     "video_id": "gr106L6vBS4",
-    "title": "E\u2011Bike Basics #Shorts",
+    "title": "E‑Bike Basics #Shorts",
     "privacy": "public"
   },
   "0017fa080d322e381b15a1843ae0ba28c12eebb1452c88f42f3584b6a5dbd80e": {
@@ -21,7 +21,7 @@
   },
   "d0a7adb9f1f19711422bc74f08cf0dfd90e1f5073fc5bd443a5209508bf052a5": {
     "video_id": "SNBfgU5XXrE",
-    "title": "Trump Moves to Lift Long\u2011Standing US Restrictions on Azerbaijan",
+    "title": "Trump Moves to Lift Long‑Standing US Restrictions on Azerbaijan",
     "privacy": "public",
     "mode": "long"
   },
@@ -57,7 +57,7 @@
   },
   "26b62509006d1535047335689f5673f57f8d2f596e13363a0e3948f63c2bca50": {
     "video_id": "7lh6bkQ8MSM",
-    "title": "Amen Thompson: Houston\u2019s Rising Star Shines in NBA",
+    "title": "Amen Thompson: Houston’s Rising Star Shines in NBA",
     "privacy": "public",
     "mode": "long"
   },
@@ -105,7 +105,7 @@
   },
   "e5dd722831842fcca281aeb69c032f7867ba23b78f149694e867132fb00baf3a": {
     "video_id": "bE5tvxVQmBU",
-    "title": "Barcelona vs Atl\u00e9tico: Key Match #Shorts",
+    "title": "Barcelona vs Atlético: Key Match #Shorts",
     "privacy": "public",
     "mode": "short"
   },
@@ -129,13 +129,13 @@
   },
   "f74e5ea94201034d10f4e119ec63436895fbd2ec7691baca3ee500bdc3fddbad": {
     "video_id": "sNXqFcSCGjA",
-    "title": "Bitcoin Near $60K: What\u2019s Next? #Shorts",
+    "title": "Bitcoin Near $60K: What’s Next? #Shorts",
     "privacy": "public",
     "mode": "short"
   },
   "81b77c0fe78e28a0ed77ae2948d52b547518913da9cb38bb82d9000a12c3cd00": {
     "video_id": "xcez3UP2x1s",
-    "title": "Obstacle Detection in Self\u2011Driving Cars #Shorts",
+    "title": "Obstacle Detection in Self‑Driving Cars #Shorts",
     "privacy": "public",
     "mode": "short"
   },
@@ -147,7 +147,7 @@
   },
   "3112607a94fae897f03d00658134bd7755c39ab38ab27a874b413f597182c857": {
     "video_id": "Z2Q-1BRcWJY",
-    "title": "CJ Carr: Jets\u2019 Draft Choice #Shorts",
+    "title": "CJ Carr: Jets’ Draft Choice #Shorts",
     "privacy": "public",
     "mode": "short"
   },
@@ -183,13 +183,13 @@
   },
   "5b0b1d366ab7edafecb1e3b4a10060bf64ca4327afda86a594c253f28659c084": {
     "video_id": "1T8x_TGgopw",
-    "title": "Obstacle Detection in Self\u2011Driving Cars #Shorts",
+    "title": "Obstacle Detection in Self‑Driving Cars #Shorts",
     "privacy": "public",
     "mode": "short"
   },
   "98ca3249c2878a893cda19e4d171565002e844e0d1ff6a664e68225c7a683b8f": {
     "video_id": "dPkQXKzcfXc",
-    "title": "Obstacle Detection in Self\u2011Driving Cars #Shorts",
+    "title": "Obstacle Detection in Self‑Driving Cars #Shorts",
     "privacy": "public",
     "mode": "short"
   },
@@ -219,7 +219,7 @@
   },
   "eb9c2e0c18b4d4bf2b75362280fd47c3ddbf91ce9b70c1e03cf33e308309b244": {
     "video_id": "F4ru-Wetago",
-    "title": "Sporting CP vs Mar\u00edtimo Live Stream #Shorts",
+    "title": "Sporting CP vs Marítimo Live Stream #Shorts",
     "privacy": "public",
     "mode": "short"
   },
@@ -255,8 +255,19 @@
   },
   "7d7736847e3d7bdc415e4ab0dac3122164368c69d4c99ddcab548e60856c9654": {
     "video_id": "C3LkbLqrBqE",
-    "title": "How Wind Turbines Generate Electricity \u2013 The Science Explained",
+    "title": "How Wind Turbines Generate Electricity – The Science Explained",
     "privacy": "public",
     "mode": "long"
+  },
+  "997f34f9af567a90aaa077b158194f4348ca78436b27e4eddae1a8ea4df4e6f2": {
+    "video_id": "100jx-CPvfw",
+    "title": "How Quantum Computers Work: A Simple Guide",
+    "topic": "How quantum computers work",
+    "long_title": "How Quantum Computers Work: A Simple Guide",
+    "short_title": "Quantum Computers Explained in 90 Seconds",
+    "sources": [],
+    "privacy": "public",
+    "mode": "long",
+    "published_at": "2026-12-05T20:35:12.860596+00:00"
   }
 }
