@@ -1,4 +1,3 @@
-
 name: TrendPulse AI
 
 on:
@@ -12,6 +11,10 @@ on:
         options:
           - long
           - short
+      publish:
+        description: Publish to YouTube
+        type: boolean
+        default: false
 
   schedule:
     - cron: '15 10 * * *'
@@ -28,11 +31,13 @@ concurrency:
 jobs:
   trendpulse:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          ref: main
 
       - name: Setup Python
         uses: actions/setup-python@v5
@@ -61,10 +66,18 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y ffmpeg fonts-dejavu-core
 
+      - name: Verify Python files
+        run: |
+          python -m py_compile main.py writer.py voice.py video.py upload.py
+
+      - name: Verify upload history
+        run: |
+          python -c "import json; d=json.load(open('upload_history.json')); assert isinstance(d,dict); print('History records:',len(d))"
+
       - name: Find trending topics
         run: python main.py
 
-      - name: Generate video scripts
+      - name: Generate unique scripts
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
@@ -78,35 +91,20 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: python video.py
 
-      - name: Upload trending topics
+      - name: Save production files
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: trending-topics
+          name: trendpulse-production
           path: |
             trends.json
-            trending_topics.json
-            topics.json
-
-      - name: Upload scripts
-        uses: actions/upload-artifact@v4
-        with:
-          name: video-scripts
-          path: scripts.json
-
-      - name: Upload audio
-        uses: actions/upload-artifact@v4
-        with:
-          name: video-audio
-          path: audio/
-
-      - name: Upload finished videos
-        uses: actions/upload-artifact@v4
-        with:
-          name: finished-videos
-          path: videos/
+            scripts.json
+            audio/
+            videos/
           retention-days: 7
 
-      - name: Upload to YouTube
+      - name: Upload unique video to YouTube
+        if: ${{ github.event_name == 'schedule' || inputs.publish == true }}
         env:
           YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
@@ -116,7 +114,7 @@ jobs:
         run: python upload.py
 
       - name: Save upload history
-        if: ${{ always() }}
+        if: always()
         run: |
           if [ -f upload_history.json ]; then
             git config user.name "github-actions[bot]"
