@@ -1,0 +1,51 @@
+
+name: TrendPulse Cinematic V8 Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cinematic-test
+  cancel-in-progress: false
+
+jobs:
+  cinematic:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Validate Python
+        run: python -m py_compile cinematic_test.py
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests edge-tts
+
+      - name: Install FFmpeg
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Produce Cinematic Video
+        run: python cinematic_test.py
+
+      - name: Save Cinematic Video
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: TrendPulse-Cinematic-V8
+          path: cinematic_output/
+          retention-days: 7
+          if-no-files-found: warn
