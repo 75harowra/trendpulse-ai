@@ -10,13 +10,13 @@ import tempfile
 import textwrap
 from pathlib import Path
 
-VERSION = "5.1 Cinematic Anti-Repeat"
+VERSION = "6.0 Cinematic Professional"
 
 KEY = os.getenv("PIXABAY_API_KEY", "").strip()
 MODE = os.getenv("UPLOAD_MODE", "long").strip()
 
 FPS = 25
-SCENE_TIME = 5
+SCENE_TIME = 6
 MAX_MEDIA = 100
 
 OUT = Path("videos")
@@ -25,24 +25,123 @@ OUT.mkdir(exist_ok=True)
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 
 SESSION = requests.Session()
-USED = set()
-HASHES = set()
+
+STOP = set("""
+the a an and or of in on to for with from
+is are was were be been being this that
+it its as by at how what why when where
+can could would should will may might
+into about over under than more most
+your our their they them we you
+video footage image illustration diagram
+process system concept technology
+""".split())
+
+GROUPS = {
+    "geothermal": {
+        "anchors": [
+            "geothermal", "geyser",
+            "hot spring", "geothermal plant"
+        ],
+        "queries": [
+            "geothermal power plant",
+            "geothermal energy",
+            "geothermal drilling",
+            "geothermal steam",
+            "geothermal pipes",
+            "geothermal station",
+            "geyser iceland",
+            "hot spring steam",
+            "volcanic geothermal"
+        ],
+        "reject": [
+            "train", "railway", "locomotive",
+            "railroad", "binary code",
+            "computer code", "stock market",
+            "finance", "windmill",
+            "solar panel", "photovoltaic",
+            "hydroelectric dam"
+        ]
+    }
+}
 
 
 def ffmpeg(args):
+
     subprocess.run(
-        ["ffmpeg", "-y", "-loglevel", "error"] + args,
+        ["ffmpeg", "-y", "-loglevel", "error"]
+        + args,
         check=True
     )
 
 
 def duration(path):
+
     return float(subprocess.check_output([
         "ffprobe", "-v", "error",
         "-show_entries", "format=duration",
         "-of", "default=nw=1:nk=1",
         str(path)
     ]).strip())
+
+
+def words(text):
+
+    return {
+        w for w in re.findall(
+            r"[a-z0-9]+", str(text).lower()
+        )
+        if len(w) > 2 and w not in STOP
+    }
+
+
+def contains(text, phrase):
+
+    return bool(re.search(
+        r"\b" + re.escape(phrase) + r"\b",
+        text.lower()
+    ))
+
+
+def topic_profile(item):
+
+    topic = str(item.get("topic", ""))
+    title = str(item.get("title", ""))
+
+    keywords = item.get("visual_keywords", [])
+
+    if isinstance(keywords, str):
+        keywords = [keywords]
+
+    combined = (topic + " " + title).lower()
+
+    for name, profile in GROUPS.items():
+
+        if contains(combined, name):
+
+            return {
+                "anchors": profile["anchors"],
+                "queries": profile["queries"],
+                "reject": profile["reject"],
+                "strict": True
+            }
+
+    anchors = sorted(words(topic + " " + title))
+
+    queries = [
+        topic,
+        title
+    ] + keywords
+
+    return {
+        "anchors": anchors,
+        "queries": list(dict.fromkeys(
+            str(q).strip()
+            for q in queries if q
+        )),
+        "reject": [],
+        "strict": False
+    }
 
 
 def search(query, kind):
@@ -60,7 +159,9 @@ def search(query, kind):
     }
 
     if kind == "image":
+
         params["image_type"] = "photo"
+        params["min_width"] = 1000
 
     response = SESSION.get(
         endpoint,
@@ -95,25 +196,72 @@ def download(url, path):
                 file.write(chunk)
 
 
+def relevance(hit, query, profile):
+
+    tags = str(hit.get("tags", "")).lower()
+
+    if any(
+        contains(tags, bad)
+        for bad in profile["reject"]
+    ):
+        return 0
+
+    matches = sum(
+        contains(tags, anchor)
+        for anchor in profile["anchors"]
+    )
+
+    overlap = len(
+        words(query) & words(tags)
+    )
+
+    if profile["strict"]:
+
+        if matches < 1:
+            return 0
+
+    else:
+
+        if matches < 1 or overlap < 2:
+            return 0
+
+    return matches * 8 + overlap * 3
+
+
+def narration_segments(item, count):
+
+    key = "short_script" if MODE == "short" else "script"
+
+    script = str(
+        item.get(key) or item.get("script", "")
+    )
+
+    tokens = script.split()
+
+    if not tokens:
+        return [""] * count
+
+    return [
+        " ".join(tokens[
+            round(i * len(tokens) / count):
+            round((i + 1) * len(tokens) / count)
+        ])
+        for i in range(count)
+    ]
+
+
 def collect(item, folder, count):
 
+    profile = topic_profile(item)
+
+    candidates = {}
     files = []
     credits = []
-    pools = []
 
-    queries = item.get("visual_keywords", [])
+    used = set()
+    hashes = set()
 
-    if isinstance(queries, str):
-        queries = [queries]
-
-    queries = list(dict.fromkeys(
-        str(q).strip() for q in queries if q
-    ))
-
-    if not queries:
-        raise RuntimeError("Missing visual keywords")
-
-    for query in queries:
+    for query in profile["queries"][:15]:
 
         for kind in ["video", "image"]:
 
@@ -121,137 +269,150 @@ def collect(item, folder, count):
 
                 hits = search(query, kind)
 
-                words = set(re.findall(
-                    r"[a-z0-9]+", query.lower()
-                ))
+                for hit in hits:
 
-                words = {
-                    w for w in words if len(w) > 2
-                }
+                    score = relevance(
+                        hit, query, profile
+                    )
 
-                def relevance(hit):
+                    if score <= 0:
+                        continue
 
-                    tags = set(re.findall(
-                        r"[a-z0-9]+",
-                        hit.get("tags", "").lower()
-                    ))
+                    identity = (kind, hit.get("id"))
 
-                    return len(words & tags)
+                    candidate = {
+                        "hit": hit,
+                        "kind": kind,
+                        "query": query,
+                        "score": score
+                    }
 
-                hits = [
-                    hit for hit in hits
-                    if relevance(hit) > 0
-                ]
+                    old = candidates.get(identity)
 
-                hits.sort(
-                    key=relevance,
-                    reverse=True
-                )
-
-                if hits:
-                    pools.append([
-                        query, kind, hits
-                    ])
+                    if old is None or score > old["score"]:
+                        candidates[identity] = candidate
 
             except Exception as error:
 
                 print("Search warning:", error)
 
-    while pools and len(files) < count:
+    pool = list(candidates.values())
 
-        active = []
+    print("Relevant candidates:", len(pool))
 
-        for query, kind, hits in pools:
+    segments = narration_segments(item, count)
 
-            if len(files) >= count:
-                break
+    for number, segment in enumerate(segments):
 
-            while hits:
+        segment_words = words(segment)
 
-                hit = hits.pop(0)
+        def rank(candidate):
 
-                identity = (
-                    kind, hit.get("id")
+            tags = words(
+                candidate["hit"].get("tags", "")
+            )
+
+            return (
+                candidate["score"]
+                + len(segment_words & tags) * 12
+                + (10 if candidate["kind"] == "video" else 0)
+            )
+
+        pool.sort(key=rank, reverse=True)
+
+        selected = False
+
+        while pool:
+
+            candidate = pool.pop(0)
+
+            hit = candidate["hit"]
+            kind = candidate["kind"]
+
+            identity = (kind, hit.get("id"))
+
+            if identity in used:
+                continue
+
+            if kind == "video":
+
+                versions = hit.get("videos", {})
+
+                url = (
+                    versions.get("medium", {}).get("url")
+                    or versions.get("small", {}).get("url")
                 )
 
-                if identity in USED:
-                    continue
+                suffix = ".mp4"
+
+            else:
+
+                url = hit.get("largeImageURL")
+                suffix = ".jpg"
+
+            if not url:
+                continue
+
+            path = folder / f"media_{number}{suffix}"
+
+            try:
+
+                download(url, path)
+
+                digest = hashlib.sha256(
+                    path.read_bytes()
+                ).hexdigest()
+
+                if digest in hashes:
+                    raise ValueError("Duplicate media")
 
                 if kind == "video":
 
-                    versions = hit.get("videos", {})
+                    if duration(path) < SCENE_TIME:
+                        raise ValueError("Short clip")
 
-                    url = (
-                        versions.get("medium", {}).get("url")
-                        or versions.get("small", {}).get("url")
-                    )
+                used.add(identity)
+                hashes.add(digest)
 
-                    suffix = ".mp4"
+                files.append(path)
 
-                else:
+                credits.append({
+                    "provider": "Pixabay",
+                    "author": hit.get("user", ""),
+                    "page": hit.get("pageURL", ""),
+                    "license": "Pixabay Content License",
+                    "license_url": "https://pixabay.com/service/license-summary/",
+                    "query": candidate["query"],
+                    "tags": hit.get("tags", ""),
+                    "sha256": digest,
+                    "kind": kind,
+                    "relevance_score": candidate["score"],
+                    "narration_segment": segment
+                })
 
-                    url = hit.get("largeImageURL")
-                    suffix = ".jpg"
-
-                if not url:
-                    continue
-
-                path = folder / (
-                    f"media_{len(files)}{suffix}"
+                print(
+                    "Relevant scene:",
+                    len(files), "/", count,
+                    kind,
+                    hit.get("tags", ""),
+                    flush=True
                 )
 
-                try:
+                selected = True
+                break
 
-                    download(url, path)
+            except Exception as error:
 
-                    digest = hashlib.sha256(
-                        path.read_bytes()
-                    ).hexdigest()
+                print("Rejected:", str(error))
+                path.unlink(missing_ok=True)
 
-                    if digest in HASHES:
-                        raise ValueError("Duplicate media")
-
-                    if kind == "video":
-
-                        if duration(path) < SCENE_TIME:
-                            raise ValueError("Short clip")
-
-                    USED.add(identity)
-                    HASHES.add(digest)
-
-                    files.append(path)
-
-                    credits.append({
-                        "provider": "Pixabay",
-                        "author": hit.get("user", ""),
-                        "page": hit.get("pageURL", ""),
-                        "license": "Pixabay Content License",
-                        "license_url": "https://pixabay.com/service/license-summary/",
-                        "query": query,
-                        "sha256": digest
-                    })
-
-                    print(
-                        "Unique media:",
-                        len(files), "/", count,
-                        flush=True
-                    )
-
-                    break
-
-                except Exception:
-
-                    path.unlink(missing_ok=True)
-
-            if hits:
-                active.append([query, kind, hits])
-
-        pools = active
+        if not selected:
+            break
 
     return files, credits
 
 
-def make_scene(source, target, seconds, w, h, number=0):
+def make_scene(source, target, seconds, w, h, number):
 
     frames = max(1, math.ceil(seconds * FPS))
 
@@ -264,9 +425,9 @@ def make_scene(source, target, seconds, w, h, number=0):
     if source.suffix == ".jpg":
 
         zoom = (
-            "min(1.02+on*0.0007,1.12)"
+            "min(1.02+on*0.0006,1.12)"
             if number % 2 == 0
-            else "max(1.12-on*0.0007,1.02)"
+            else "max(1.12-on*0.0006,1.02)"
         )
 
         filters = (
@@ -282,14 +443,11 @@ def make_scene(source, target, seconds, w, h, number=0):
 
     else:
 
-        filters = (
-            base
-            + f",fps={FPS},setsar=1"
-        )
+        filters = base + f",fps={FPS},setsar=1"
 
     filters += (
-        ",eq=contrast=1.025:"
-        "saturation=1.04"
+        ",eq=contrast=1.04:"
+        "saturation=1.06"
     )
 
     ffmpeg([
@@ -300,7 +458,7 @@ def make_scene(source, target, seconds, w, h, number=0):
         "-c:v", "libx264",
         "-threads", "2",
         "-preset", "veryfast",
-        "-crf", "21",
+        "-crf", "20",
         "-pix_fmt", "yuv420p",
         str(target)
     ])
@@ -309,10 +467,76 @@ def make_scene(source, target, seconds, w, h, number=0):
         raise RuntimeError("Incomplete scene")
 
 
+def make_thumbnail(item, source, folder, index):
+
+    headline = str(
+        item.get("thumbnail_text")
+        or item.get("title")
+        or "DISCOVER THE FUTURE"
+    ).upper()
+
+    headline = re.sub(
+        r"\bEARTH\s+S\b",
+        "EARTH'S",
+        headline
+    )
+
+    if "GEOTHERMAL" in str(
+        item.get("topic", "")
+    ).upper():
+
+        headline = "POWER FROM\nEARTH'S HEAT"
+
+    else:
+
+        headline = textwrap.fill(
+            headline[:55],
+            width=18
+        )
+
+    textfile = folder / "title.txt"
+
+    textfile.write_text(
+        headline,
+        encoding="utf-8"
+    )
+
+    thumb = OUT / f"thumbnail_{index}.jpg"
+
+    filters = (
+        "scale=1280:720:"
+        "force_original_aspect_ratio=increase,"
+        "crop=1280:720,"
+        "eq=contrast=1.10:saturation=1.12,"
+        "drawbox=x=0:y=350:w=iw:h=370:"
+        "color=black@0.60:t=fill,"
+        "drawbox=x=55:y=390:w=12:h=210:"
+        "color=0xFFB000:t=fill,"
+        f"drawtext=fontfile={FONT}:"
+        f"textfile={textfile}:expansion=none:"
+        "fontsize=66:fontcolor=white:"
+        "borderw=3:bordercolor=black:"
+        "shadowx=3:shadowy=3:"
+        "x=85:y=410:line_spacing=12,"
+        f"drawtext=fontfile={FONT}:"
+        "text='TRENDPULSE GLOBAL':"
+        "fontsize=25:fontcolor=white:"
+        "box=1:boxcolor=black@0.65:"
+        "boxborderw=10:x=55:y=45"
+    )
+
+    ffmpeg([
+        "-i", str(source),
+        "-vf", filters,
+        "-frames:v", "1",
+        "-q:v", "2",
+        str(thumb)
+    ])
+
+
 def render(index, item):
 
     short = MODE == "short"
-
     prefix = "short" if short else "video"
 
     w, h = (
@@ -351,7 +575,7 @@ def render(index, item):
         if len(media) < count:
 
             raise RuntimeError(
-                f"Insufficient unique media: "
+                f"Insufficient relevant media: "
                 f"{len(media)}/{count}"
             )
 
@@ -398,16 +622,14 @@ def render(index, item):
         filters = (
             f"drawtext=fontfile={FONT}:"
             "text='TRENDPULSE GLOBAL':"
-            "fontsize=30:fontcolor=white:"
-            "box=1:boxcolor=black@0.65:"
-            "boxborderw=10:"
-            "x=30:y=30,"
+            "fontsize=28:fontcolor=white:"
+            "box=1:boxcolor=black@0.55:"
+            "boxborderw=10:x=30:y=30,"
             f"drawtext=fontfile={FONT}:"
             "text='Illustrative footage':"
-            "fontsize=22:fontcolor=white:"
-            "box=1:boxcolor=black@0.65:"
-            "boxborderw=6:"
-            "x=30:y=90"
+            "fontsize=18:fontcolor=white:"
+            "box=1:boxcolor=black@0.55:"
+            "boxborderw=6:x=30:y=85"
         )
 
         for directory in [
@@ -430,7 +652,7 @@ def render(index, item):
 
                 filters += (
                     f",subtitles={local}:"
-                    "force_style='FontSize=15,"
+                    "force_style='FontSize=16,"
                     "Outline=2,Bold=1,"
                     f"Alignment=2,MarginV={margin}'"
                 )
@@ -464,53 +686,21 @@ def render(index, item):
 
             raise RuntimeError("Incomplete video")
 
-        headline = str(
-            item.get("thumbnail_text")
-            or "TRENDING NOW"
+        best = max(
+            range(len(credits)),
+            key=lambda n: credits[n]["relevance_score"]
         )
 
-        headline = textwrap.fill(
-            headline.upper()[:75],
-            width=22
+        make_thumbnail(
+            item, media[best], folder, index
         )
-
-        textfile = folder / "title.txt"
-
-        textfile.write_text(
-            headline,
-            encoding="utf-8"
-        )
-
-        thumb = OUT / f"thumbnail_{index}.jpg"
-
-        thumb_filter = (
-            "scale=1280:720:"
-            "force_original_aspect_ratio=increase,"
-            "crop=1280:720,"
-            "drawbox=x=0:y=430:w=iw:h=290:"
-            "color=black@0.85:t=fill,"
-            "drawbox=x=0:y=420:w=iw:h=10:"
-            "color=red:t=fill,"
-            f"drawtext=fontfile={FONT}:"
-            f"textfile={textfile}:expansion=none:"
-            "fontsize=48:fontcolor=yellow:"
-            "x=(w-tw)/2:y=440+(270-th)/2"
-        )
-
-        ffmpeg([
-            "-i", str(scenes[0]),
-            "-vf", thumb_filter,
-            "-frames:v", "1",
-            "-q:v", "2",
-            str(thumb)
-        ])
 
         credit_text = "\n\n".join(
             f"Author: {c['author']}\n"
             f"Source: {c['page']}\n"
             f"License: {c['license']}\n"
             f"{c['license_url']}\n"
-            "Changes: cropped and resized."
+            "Changes: cropped, resized and color adjusted."
             for c in credits
         )
 
@@ -520,7 +710,15 @@ def render(index, item):
             "version": VERSION,
             "media_credits": credit_text,
             "review_required": True,
-            "unique_scenes": len(scenes)
+            "unique_scenes": len(scenes),
+            "video_scenes": sum(
+                c["kind"] == "video" for c in credits
+            ),
+            "image_scenes": sum(
+                c["kind"] == "image" for c in credits
+            ),
+            "visual_verification": "keyword_filtered",
+            "duration_seconds": round(total, 2)
         })
 
         (OUT / f"details_{index}.json").write_text(
@@ -533,7 +731,11 @@ def render(index, item):
         )
 
         (OUT / f"sources_{index}.json").write_text(
-            json.dumps(credits, indent=2),
+            json.dumps(
+                credits,
+                indent=2,
+                ensure_ascii=False
+            ),
             encoding="utf-8"
         )
 
@@ -598,7 +800,7 @@ def main():
             )
 
     raise RuntimeError(
-        "No video produced without repetition"
+        "No video produced with relevant media"
     )
 
 
