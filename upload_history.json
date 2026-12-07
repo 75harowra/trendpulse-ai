@@ -280,5 +280,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-07T19:07:59.052598+00:00"
+  },
+  "production_3e944e9b32e0bd71d1b2e46e": {
+    "topic": "How modern elevators work",
+    "title": "How Modern Elevators Defy Gravity and Shape Skylines",
+    "long_title": "How Modern Elevators Defy Gravity and Shape Skylines",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-07T19:44:14.814724+00:00"
   }
 }
