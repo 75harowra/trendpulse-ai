@@ -269,5 +269,16 @@
     "privacy": "public",
     "mode": "long",
     "published_at": "2026-12-05T20:35:12.860596+00:00"
+  },
+  "production_32d5b5e49073e7fc16f64774": {
+    "topic": "How geothermal power plants work",
+    "title": "Heat Beneath the Surface: The Science of Geothermal Power",
+    "long_title": "Heat Beneath the Surface: The Science of Geothermal Power",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-07T19:07:59.052598+00:00"
   }
 }
