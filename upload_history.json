@@ -291,5 +291,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-07T19:44:14.814724+00:00"
+  },
+  "production_a076e234a35497ef068292b2": {
+    "topic": "How carbon fiber is manufactured",
+    "title": "The Making of Carbon Fiber: From Polymer to Powerhouse",
+    "long_title": "The Making of Carbon Fiber: From Polymer to Powerhouse",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-07T20:57:24.744632+00:00"
   }
 }
