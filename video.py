@@ -11,7 +11,7 @@ import textwrap
 from pathlib import Path
 import requests
 
-VERSION = "10.0 Cinematic Precision"
+VERSION = "11.0 Cinematic Intelligence"
 
 KEY = os.getenv("PIXABAY_API_KEY", "").strip()
 MODE = os.getenv("UPLOAD_MODE", "long").strip()
@@ -45,23 +45,61 @@ amazing incredible engineering concept
 innovation equipment discover explained
 using used make makes made through
 behind inside today many different
+energy machine industrial digital
+electronic electric technology
 """.split())
 
-ALIASES = {
-    "elevator": ["lift", "elevator", "escalator"],
-    "geothermal": ["geothermal", "geyser", "steam"],
-    "aircraft": ["aircraft", "airplane", "aviation"],
-    "airplane": ["aircraft", "airplane", "aviation"],
-    "robot": ["robot", "robotic", "robotics"],
-    "battery": ["battery", "batteries"],
-    "computer": ["computer", "processor", "microchip"],
-    "gpu": ["gpu", "graphics", "processor"],
-    "ram": ["ram", "memory", "computer"],
-    "solar": ["solar", "photovoltaic"],
-    "satellite": ["satellite", "spacecraft"],
-    "turbine": ["turbine", "generator"],
-    "submarine": ["submarine", "submersible"],
-    "train": ["train", "railway", "locomotive"]
+DOMAINS = {
+    "elevator": (
+        {"elevator", "lift"},
+        {"escalator", "traffic", "windmill",
+         "ropeway", "ski", "robot"}
+    ),
+    "geothermal": (
+        {"geothermal", "geyser"},
+        {"windmill", "solar", "kettle",
+         "cooking", "kitchen"}
+    ),
+    "gpu": (
+        {"gpu", "graphics", "microchip", "processor"},
+        {"casino", "gambling", "television"}
+    ),
+    "ram": (
+        {"ram", "memory", "motherboard"},
+        {"sheep", "animal", "truck", "car"}
+    ),
+    "aircraft": (
+        {"aircraft", "airplane", "aviation", "airliner"},
+        {"traffic", "train", "boat"}
+    ),
+    "airplane": (
+        {"aircraft", "airplane", "aviation", "airliner"},
+        {"traffic", "train", "boat"}
+    ),
+    "battery": (
+        {"battery", "lithium"},
+        {"drum", "music"}
+    ),
+    "solar": (
+        {"solar", "photovoltaic"},
+        {"windmill", "casino"}
+    ),
+    "satellite": (
+        {"satellite", "spacecraft", "orbit"},
+        {"casino", "traffic"}
+    ),
+    "submarine": (
+        {"submarine", "submersible"},
+        {"airplane", "traffic"}
+    ),
+    "train": (
+        {"train", "railway", "locomotive"},
+        {"airplane", "casino"}
+    ),
+    "robot": (
+        {"robot", "robotic", "robotics"},
+        {"cartoon", "toy"}
+    )
 }
 
 
@@ -102,7 +140,11 @@ def words(text):
         if word.endswith("ies") and len(word) > 4:
             word = word[:-3] + "y"
 
-        elif word.endswith("s") and len(word) > 4:
+        elif (
+            word.endswith("s")
+            and len(word) > 4
+            and not word.endswith(("ss", "ics"))
+        ):
             word = word[:-1]
 
         if word not in STOP:
@@ -111,24 +153,9 @@ def words(text):
     return result
 
 
-def expand(tokens):
-
-    result = set(tokens)
-
-    for token in tokens:
-
-        for alias in ALIASES.get(token, []):
-
-            result.update(words(alias))
-
-    return result
-
-
 def search(query, kind):
 
-    query = " ".join(
-        str(query).split()
-    )[:100]
+    query = " ".join(str(query).split())[:100]
 
     if not query:
         return []
@@ -151,7 +178,6 @@ def search(query, kind):
     }
 
     if kind == "image":
-
         params.update({
             "image_type": "photo",
             "min_width": 1000
@@ -212,24 +238,19 @@ def download(url, target):
                 size += len(chunk)
 
                 if size > 80 * 1024 * 1024:
-
-                    raise ValueError(
-                        "Asset too large"
-                    )
+                    raise ValueError("Asset too large")
 
                 file.write(chunk)
 
     if size < 1024:
-
-        raise ValueError(
-            "Incomplete download"
-        )
+        raise ValueError("Incomplete download")
 
 
-def fingerprint(path):
+def fingerprint(path, position=0):
 
     data = subprocess.check_output([
         "ffmpeg", "-v", "error",
+        "-ss", str(position),
         "-i", str(path),
         "-vf", "scale=9:8,format=gray",
         "-frames:v", "1",
@@ -237,7 +258,6 @@ def fingerprint(path):
     ], timeout=30)
 
     if len(data) < 72:
-
         raise ValueError("Invalid frame")
 
     return sum(
@@ -253,39 +273,66 @@ def fingerprint(path):
 
 def candidates(scene, topic):
 
-    anchors = expand(words(topic))
+    anchors = words(topic)
 
-    visual = expand(words(
+    visual = words(
         scene.get("visual_description", "")
-    ))
-
-    narration = expand(words(
-        scene.get("narration", "")
-    ))
-
-    raw_queries = scene.get(
-        "search_queries", []
     )
 
-    if isinstance(raw_queries, str):
+    narration = words(
+        scene.get("narration", "")
+    )
 
-        raw_queries = [raw_queries]
+    required = set(anchors)
+    rejected = set()
 
-    queries = [
-        q.strip()
-        for q in raw_queries
-        if isinstance(q, str) and q.strip()
-    ][:3]
+    for domain, rules in DOMAINS.items():
+
+        if domain in anchors:
+
+            required = words(" ".join(rules[0]))
+            rejected = words(" ".join(rules[1]))
+            break
+
+    if not required:
+        required = visual | narration
+
+    raw = scene.get("search_queries", [])
+
+    if isinstance(raw, str):
+        raw = [raw]
+
+    if not isinstance(raw, list):
+        raw = []
+
+    queries = []
+
+    primary = next(
+        (
+            token for token in sorted(anchors)
+            if token in required
+        ),
+        sorted(required)[0] if required else topic
+    )
+
+    for query in raw[:3]:
+
+        if not isinstance(query, str):
+            continue
+
+        if words(query) & required:
+            queries.append(query)
+
+        else:
+            queries.append(f"{primary} {query}")
 
     queries.append(topic)
+    queries.append(primary)
 
-    for token in sorted(anchors)[:4]:
-
+    for token in sorted(required)[:2]:
         queries.append(token)
 
-    queries = list(
-        dict.fromkeys(queries)
-    )[:8]
+    queries = list(dict.fromkeys(queries))[:7]
 
     pool = {}
 
@@ -293,76 +340,84 @@ def candidates(scene, topic):
 
         for query in queries:
 
-            query_words = expand(words(query))
+            query_words = words(query)
 
             for hit in search(query, kind):
 
-                ident = (
-                    kind,
-                    hit.get("id")
-                )
+                ident = (kind, hit.get("id"))
 
                 if ident in USED:
                     continue
 
-                tags = str(
-                    hit.get("tags", "")
-                )
+                tags = words(hit.get("tags", ""))
 
-                if re.search(
-                    r"cartoon|wallpaper|casino|gambling|abstract background",
-                    tags,
-                    re.I
-                ):
+                if tags & rejected:
                     continue
 
-                tw = words(tags)
+                if tags & {
+                    "cartoon", "casino",
+                    "gambling", "wallpaper"
+                }:
+                    continue
 
-                anchor_match = len(
-                    tw & anchors
-                )
-
-                visual_match = len(
-                    tw & visual
-                )
-
-                narration_match = len(
-                    tw & narration
-                )
-
-                query_match = len(
-                    tw & query_words
-                )
+                anchor_match = len(tags & required)
 
                 if not anchor_match:
                     continue
 
+                scene_match = len(
+                    tags & (visual - required)
+                )
+
+                voice_match = len(
+                    tags & (narration - required)
+                )
+
+                query_match = len(tags & query_words)
+
                 if not query_match:
                     continue
 
-                if not visual_match and not narration_match:
-                    continue
-
-                if len(
-                    tw & (
-                        anchors | visual | narration
-                    )
-                ) < 2:
-
-                    continue
+                quality = 0
 
                 if kind == "video":
 
-                    if hit.get("duration", 0) < 3:
+                    length = hit.get("duration", 0)
 
+                    if length < 4:
                         continue
 
+                    versions = hit.get("videos", {})
+
+                    resolution = max(
+                        (
+                            max(
+                                v.get("width", 0),
+                                v.get("height", 0)
+                            )
+                            for v in versions.values()
+                            if isinstance(v, dict)
+                        ),
+                        default=0
+                    )
+
+                    if resolution < 1280:
+                        continue
+
+                    quality = 100
+
+                    if resolution >= 1920:
+                        quality += 30
+
+                    if length >= 8:
+                        quality += 20
+
                 score = (
-                    anchor_match * 110
-                    + visual_match * 75
-                    + narration_match * 35
-                    + query_match * 40
-                    + (15 if kind == "video" else 0)
+                    anchor_match * 200
+                    + scene_match * 120
+                    + voice_match * 60
+                    + query_match * 30
+                    + quality
                 )
 
                 previous = pool.get(ident)
@@ -383,45 +438,56 @@ def candidates(scene, topic):
     )
 
     print(
-        "Precision search:",
+        "V11 Precision:",
         len(results),
-        "assets",
+        "candidates",
         flush=True
     )
 
     return results
 
 
-def select_asset(pool, folder, index):
+def select_asset(pool, folder, index, seconds):
 
     for score, kind, hit, query in pool[:40]:
 
-        ident = (
-            kind,
-            hit.get("id")
-        )
+        ident = (kind, hit.get("id"))
 
         if ident in USED:
             continue
 
         if kind == "video":
 
+            if hit.get("duration", 0) < seconds / 1.15:
+                continue
+
             versions = hit.get("videos", {})
 
-            url = next((
-                versions.get(size, {}).get("url")
+            options = [
+                v for v in versions.values()
+                if isinstance(v, dict)
+                and v.get("url")
+                and v.get("size", 0) <= 80 * 1024 * 1024
+            ]
 
-                for size in (
-                    "medium",
-                    "large",
-                    "small"
-                )
+            if not options:
+                continue
 
-                if versions.get(
-                    size, {}
-                ).get("url")
+            options.sort(
+                key=lambda v: (
+                    min(
+                        max(
+                            v.get("width", 0),
+                            v.get("height", 0)
+                        ),
+                        1920
+                    ),
+                    -v.get("size", 0)
+                ),
+                reverse=True
+            )
 
-            ), None)
+            url = options[0]["url"]
 
         else:
 
@@ -430,11 +496,7 @@ def select_asset(pool, folder, index):
         if not url:
             continue
 
-        suffix = (
-            ".mp4"
-            if kind == "video"
-            else ".jpg"
-        )
+        suffix = ".mp4" if kind == "video" else ".jpg"
 
         path = folder / f"asset_{index}{suffix}"
 
@@ -447,33 +509,38 @@ def select_asset(pool, folder, index):
             ).hexdigest()
 
             if digest in HASHES:
+                raise ValueError("Duplicate asset")
 
-                raise ValueError(
-                    "Duplicate asset"
-                )
-
-            fp = fingerprint(path)
-
-            if any(
-                (fp ^ old).bit_count() <= 7
-                for old in FINGERPRINTS
-            ):
-
-                raise ValueError(
-                    "Similar asset"
-                )
+            positions = [0]
 
             if kind == "video":
 
-                if duration(path) < 3:
+                length = duration(path)
 
-                    raise ValueError(
-                        "Short footage"
-                    )
+                if length < seconds / 1.15:
+                    raise ValueError("Short footage")
+
+                positions = [
+                    length * 0.15,
+                    length * 0.50,
+                    length * 0.80
+                ]
+
+            fingerprints = [
+                fingerprint(path, p)
+                for p in positions
+            ]
+
+            if any(
+                (fp ^ old).bit_count() <= 7
+                for fp in fingerprints
+                for old in FINGERPRINTS
+            ):
+                raise ValueError("Similar footage")
 
             USED.add(ident)
             HASHES.add(digest)
-            FINGERPRINTS.append(fp)
+            FINGERPRINTS.extend(fingerprints)
 
             return path, {
                 "provider": "Pixabay",
@@ -485,7 +552,9 @@ def select_asset(pool, folder, index):
                     f"{hit.get('id')}/"
                 ),
                 "license": "Pixabay Content License",
-                "license_url": "https://pixabay.com/service/license-summary/",
+                "license_url": (
+                    "https://pixabay.com/service/license-summary/"
+                ),
                 "kind": kind,
                 "query": query,
                 "tags": hit.get("tags", ""),
@@ -510,38 +579,23 @@ def create_fallback(scene, topic, folder, index):
 
     path = folder / f"graphic_{index}.jpg"
 
-    headline = str(topic).upper()
-
     headline = textwrap.fill(
-        headline[:100],
+        str(topic).upper()[:90],
         width=22 if SHORT else 30
     )
 
-    narration = str(
-        scene.get("narration", "")
-    )
-
-    summary = " ".join(
-        narration.split()[:18]
-    )
+    narration = str(scene.get("narration", ""))
 
     summary = textwrap.fill(
-        summary,
-        width=25 if SHORT else 48
+        " ".join(narration.split()[:18]),
+        width=26 if SHORT else 46
     )
 
     title_file = folder / f"title_{index}.txt"
     body_file = folder / f"body_{index}.txt"
 
-    title_file.write_text(
-        headline,
-        encoding="utf-8"
-    )
-
-    body_file.write_text(
-        summary,
-        encoding="utf-8"
-    )
+    title_file.write_text(headline, encoding="utf-8")
+    body_file.write_text(summary, encoding="utf-8")
 
     filt = (
         f"drawbox=x={int(W*0.08)}:"
@@ -599,6 +653,8 @@ def render_clip(path, target, frames):
         f"crop={W}:{H},setsar=1"
     )
 
+    input_args = ["-i", str(path)]
+
     if path.suffix.lower() in (
         ".jpg", ".jpeg", ".png"
     ):
@@ -608,7 +664,7 @@ def render_clip(path, target, frames):
             "force_original_aspect_ratio=increase,"
             f"crop={W*2}:{H*2},"
             "zoompan="
-            "z='min(1.0+on*0.00045,1.08)':"
+            "z='min(1.0+on*0.00055,1.10)':"
             "x='iw/2-iw/zoom/2':"
             "y='ih/2-ih/zoom/2':"
             f"d={frames}:s={W}x{H}:fps={FPS},"
@@ -620,45 +676,48 @@ def render_clip(path, target, frames):
         length = duration(path)
 
         slow = min(
-            1.35,
+            1.15,
             max(1.0, seconds / length)
         )
 
-        pad = max(
-            0.2,
-            seconds - length * slow + 0.2
+        start = max(
+            0,
+            (length - seconds / slow) * 0.35
         )
+
+        input_args = [
+            "-ss", str(start),
+            "-i", str(path)
+        ]
 
         filt = (
             base
-            + f",setpts={slow}*PTS"
+            + f",setpts={slow}*(PTS-STARTPTS)"
             + f",fps={FPS}"
-            + f",tpad=stop_mode=clone:stop_duration={pad}"
+            + ",tpad=stop_mode=clone:stop_duration=0.25"
         )
 
     filt += (
-        ",eq=contrast=1.04:"
-        "saturation=1.05"
+        ",eq=contrast=1.035:"
+        "saturation=1.045"
     )
 
-    ff([
-        "-i", str(path),
-        "-vf", filt,
-        "-frames:v", str(frames),
-        "-an",
-        "-c:v", "libx264",
-        "-threads", "2",
-        "-preset", "veryfast",
-        "-crf", "19",
-        "-pix_fmt", "yuv420p",
-        str(target)
-    ])
+    ff(
+        input_args + [
+            "-vf", filt,
+            "-frames:v", str(frames),
+            "-an",
+            "-c:v", "libx264",
+            "-threads", "2",
+            "-preset", "veryfast",
+            "-crf", "19",
+            "-pix_fmt", "yuv420p",
+            str(target)
+        ]
+    )
 
     if duration(target) + 0.12 < seconds:
-
-        raise RuntimeError(
-            "Incomplete clip"
-        )
+        raise RuntimeError("Incomplete clip")
 
 
 def thumbnail(item, path, folder, index):
@@ -686,10 +745,13 @@ def thumbnail(item, path, folder, index):
     )
 
     size = min(
-        80,
-        1000 // max(
+        88,
+        1100 // max(
             1,
-            max(map(len, headline.splitlines()), default=1)
+            max(
+                map(len, headline.splitlines()),
+                default=1
+            )
         )
     )
 
@@ -697,10 +759,10 @@ def thumbnail(item, path, folder, index):
         "scale=1280:720:"
         "force_original_aspect_ratio=increase,"
         "crop=1280:720,"
-        "eq=contrast=1.1:saturation=1.1,"
+        "eq=contrast=1.10:saturation=1.10,"
         "drawbox=x=0:y=320:w=iw:h=400:"
-        "color=black@0.65:t=fill,"
-        "drawbox=x=60:y=365:w=120:h=8:"
+        "color=black@0.70:t=fill,"
+        "drawbox=x=60:y=365:w=130:h=8:"
         "color=0x38BDF8:t=fill,"
         f"drawtext=fontfile={FONT}:"
         f"textfile={title_file}:"
@@ -727,55 +789,32 @@ def render(index, item):
     name = f"{prefix}_{index}"
 
     audio = Path(f"audio/{name}.mp3")
+    srt = Path(f"subtitles/{name}.srt")
+    timing_file = Path(f"audio/{name}_timing.json")
 
-    srt = Path(
-        f"subtitles/{name}.srt"
-    )
+    for path in (audio, srt, timing_file):
 
-    timing_file = Path(
-        f"audio/{name}_timing.json"
-    )
+        if not path.exists() or not path.stat().st_size:
+            raise RuntimeError(f"Missing file: {path}")
 
     timing = json.loads(
-        timing_file.read_text(
-            encoding="utf-8"
-        )
+        timing_file.read_text(encoding="utf-8")
     )
 
     scenes = timing["scenes"]
     total = duration(audio)
 
     if not scenes or total <= 0:
-
-        raise RuntimeError(
-            "Invalid timeline"
-        )
+        raise RuntimeError("Invalid timeline")
 
     if SHORT and total > 180:
-
-        raise RuntimeError(
-            "Short too long"
-        )
+        raise RuntimeError("Short too long")
 
     if timing.get("mode") != MODE:
+        raise RuntimeError("Incorrect timeline mode")
 
-        raise RuntimeError(
-            "Incorrect timeline mode"
-        )
-
-    if not srt.exists() or not srt.stat().st_size:
-
-        raise RuntimeError(
-            "Missing subtitles"
-        )
-
-    if abs(
-        scenes[-1]["end_seconds"] - total
-    ) > 0.25:
-
-        raise RuntimeError(
-            "Timeline mismatch"
-        )
+    if abs(scenes[-1]["end_seconds"] - total) > 0.25:
+        raise RuntimeError("Timeline mismatch")
 
     topic = str(
         item.get("topic")
@@ -797,96 +836,96 @@ def render(index, item):
         frame_cursor = 0
         clip_index = 0
 
-        total_frames = math.ceil(
-            total * FPS
-        )
+        total_frames = math.ceil(total * FPS)
 
         for i, scene in enumerate(scenes, 1):
 
             end_frame = (
                 total_frames
-
                 if i == len(scenes)
-
-                else round(
-                    scene["end_seconds"] * FPS
-                )
+                else round(scene["end_seconds"] * FPS)
             )
 
-            scene_frames = (
-                end_frame - frame_cursor
-            )
+            scene_frames = end_frame - frame_cursor
 
             if scene_frames <= 0:
-
-                raise RuntimeError(
-                    "Invalid scene length"
-                )
+                raise RuntimeError("Invalid scene length")
 
             count = max(
                 1,
                 math.ceil(
                     scene_frames / FPS
-                    / (5 if SHORT else 7)
+                    / (4.5 if SHORT else 6)
                 )
             )
 
-            pool = candidates(
-                scene,
-                topic
-            )
+            pool = candidates(scene, topic)
 
             for part in range(count):
 
                 clip_index += 1
 
+                start = (
+                    frame_cursor
+                    + round(part * scene_frames / count)
+                )
+
+                end = (
+                    frame_cursor
+                    + round(
+                        (part + 1) * scene_frames / count
+                    )
+                )
+
+                seconds = (end - start) / FPS
+
+                target = (
+                    folder / f"clip_{clip_index:03d}.mp4"
+                )
+
                 selected = select_asset(
                     pool,
                     folder,
-                    clip_index
+                    clip_index,
+                    seconds
                 )
+
+                if selected is not None:
+
+                    path, credit = selected
+
+                    try:
+
+                        render_clip(
+                            path,
+                            target,
+                            end - start
+                        )
+
+                    except Exception:
+
+                        target.unlink(missing_ok=True)
+                        selected = None
 
                 if selected is None:
 
                     print(
-                        "Using original text graphic",
+                        "Using original graphic",
                         flush=True
                     )
 
-                    selected = create_fallback(
+                    path, credit = create_fallback(
                         scene,
                         topic,
                         folder,
                         clip_index
                     )
 
-                path, credit = selected
-
-                start = (
-                    frame_cursor
-                    + round(
-                        part * scene_frames / count
+                    render_clip(
+                        path,
+                        target,
+                        end - start
                     )
-                )
-
-                end = (
-                    frame_cursor
-                    + round(
-                        (part + 1)
-                        * scene_frames / count
-                    )
-                )
-
-                target = (
-                    folder
-                    / f"clip_{clip_index:03d}.mp4"
-                )
-
-                render_clip(
-                    path,
-                    target,
-                    end - start
-                )
 
                 credit.update({
                     "scene_id": i,
@@ -930,9 +969,7 @@ def render(index, item):
 
         local_srt = folder / "captions.srt"
 
-        local_srt.write_bytes(
-            srt.read_bytes()
-        )
+        local_srt.write_bytes(srt.read_bytes())
 
         filt = (
             f"drawtext=fontfile={FONT}:"
@@ -978,10 +1015,7 @@ def render(index, item):
         ])
 
         if duration(target) + 0.15 < total:
-
-            raise RuntimeError(
-                "Incomplete video"
-            )
+            raise RuntimeError("Incomplete video")
 
         best = max(
             assets,
@@ -1001,7 +1035,6 @@ def render(index, item):
             f"License: {c['license']}\n"
             f"{c['license_url']}\n"
             "Changes: cropping, resizing and color."
-
             for c in credits
         )
 
@@ -1039,7 +1072,7 @@ def render(index, item):
             fps=FPS,
             captions_added=True,
             timing_method="actual_audio_duration",
-            visual_verification="strict_keyword_and_hash_filter",
+            visual_verification="domain_keyword_multiframe_hash",
             visual_ai_verified=False
         )
 
@@ -1075,20 +1108,22 @@ def render(index, item):
             flush=True
         )
 
+        if graphic_count / len(clips) > 0.25:
+
+            print(
+                "WARNING: High graphic percentage. "
+                "Manual review recommended.",
+                flush=True
+            )
+
 
 def main():
 
     if not KEY:
-
-        raise RuntimeError(
-            "Missing PIXABAY_API_KEY"
-        )
+        raise RuntimeError("Missing PIXABAY_API_KEY")
 
     if MODE not in ("long", "short"):
-
-        raise RuntimeError(
-            "Invalid UPLOAD_MODE"
-        )
+        raise RuntimeError("Invalid UPLOAD_MODE")
 
     data = json.loads(
         Path("scripts.json").read_text(
@@ -1096,21 +1131,12 @@ def main():
         )
     )
 
-    topics = data.get(
-        "selected_topics", []
-    )
+    topics = data.get("selected_topics", [])
 
     if not topics:
+        raise RuntimeError("No topics available")
 
-        raise RuntimeError(
-            "No topics available"
-        )
-
-    print(
-        VERSION,
-        MODE,
-        flush=True
-    )
+    print(VERSION, MODE, flush=True)
 
     for index, item in enumerate(topics, 1):
 
@@ -1135,10 +1161,7 @@ def main():
 
             raise
 
-    print(
-        "PRODUCTION SUCCESS",
-        flush=True
-    )
+    print("PRODUCTION SUCCESS", flush=True)
 
 
 if __name__ == "__main__":
