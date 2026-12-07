@@ -313,5 +313,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-07T21:40:18.627624+00:00"
+  },
+  "production_f70a3af66dc450d545ea01f4": {
+    "topic": "How CNC machines achieve precision",
+    "title": "Precision Unveiled: How CNC Machines Achieve Micron Accuracy",
+    "long_title": "Precision Unveiled: How CNC Machines Achieve Micron Accuracy",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-07T22:13:41.069814+00:00"
   }
 }
