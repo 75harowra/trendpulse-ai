@@ -335,5 +335,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-07T22:31:20.362756+00:00"
+  },
+  "production_451ef59a8c8d083fe1d12003": {
+    "topic": "How electric motors create motion",
+    "title": "The Hidden Power: How Electric Motors Turn Energy into Motion",
+    "long_title": "The Hidden Power: How Electric Motors Turn Energy into Motion",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-07T23:54:14.214143+00:00"
   }
 }
