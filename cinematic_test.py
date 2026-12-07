@@ -1,156 +1,236 @@
 
+import os
 import asyncio
 import json
+import hashlib
 import subprocess
 import requests
 import edge_tts
 from pathlib import Path
 
-VERSION = "8.0 NASA Cinematic Test"
+VERSION = "CNC Cinematic Test 1.0"
 
 OUT = Path("cinematic_output")
 OUT.mkdir(exist_ok=True)
 
-WIDTH = 1080
-HEIGHT = 1920
-FPS = 30
-
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-
+KEY = os.getenv("PIXABAY_API_KEY", "").strip()
 VOICE = "en-US-GuyNeural"
-
-SCENES = [
-    (
-        "international space station earth",
-        "How much does it cost to keep a space station flying above Earth?"
-    ),
-    (
-        "international space station solar arrays",
-        "The International Space Station is one of humanity's most ambitious engineering projects."
-    ),
-    (
-        "astronaut spacewalk",
-        "Astronauts maintain complex equipment while orbiting hundreds of kilometers above our planet."
-    ),
-    (
-        "space station interior",
-        "Every day requires electricity, scientific equipment, maintenance and mission support."
-    ),
-    (
-        "space station cargo spacecraft",
-        "Cargo spacecraft deliver food, supplies and essential replacement parts."
-    ),
-    (
-        "earth night space station",
-        "The exact daily cost depends on which international programs and expenses are included."
-    ),
-    (
-        "international space station orbit",
-        "It is an extraordinary investment in science, engineering and humanity's future in space."
-    )
-]
+FPS = 30
 
 SESSION = requests.Session()
 USED = set()
+HASHES = set()
 CREDITS = []
+
+SCENES = [
+    (
+        ["cnc machine", "cnc machining"],
+        "How do CNC machines achieve such incredible precision?"
+    ),
+    (
+        ["cnc milling", "metal milling"],
+        "Computer instructions control the movement of cutting tools."
+    ),
+    (
+        ["cnc cutting", "cnc milling machine"],
+        "Rotating tools remove material in carefully controlled steps."
+    ),
+    (
+        ["cnc lathe", "metal lathe"],
+        "Precise movements create complex shapes from solid metal."
+    ),
+    (
+        ["cnc machining", "cnc metalworking"],
+        "Accurate positioning helps reduce errors during manufacturing."
+    ),
+    (
+        ["cnc manufacturing", "cnc machine"],
+        "This is how modern engineering turns digital designs into reality."
+    )
+]
 
 
 def ffmpeg(args):
     subprocess.run(
         ["ffmpeg", "-y", "-loglevel", "error"] + args,
-        check=True
+        check=True,
+        timeout=180
     )
+
+
+def probe(path):
+    result = subprocess.check_output([
+        "ffprobe", "-v", "error",
+        "-show_streams", "-show_format",
+        "-of", "json", str(path)
+    ], timeout=30)
+
+    return json.loads(result)
 
 
 def duration(path):
-    return float(subprocess.check_output([
-        "ffprobe",
-        "-v", "error",
-        "-show_entries", "format=duration",
-        "-of", "default=noprint_wrappers=1:nokey=1",
-        str(path)
-    ]).decode().strip())
+    return float(probe(path)["format"]["duration"])
 
 
-def nasa_image(query, index):
+def save_report(status, error=None):
+    report = {
+        "version": VERSION,
+        "status": status,
+        "error": error,
+        "scenes_found": len(CREDITS),
+        "resolution": "1920x1080",
+        "target_duration": 30,
+        "paid_api_cost": 0,
+        "automatic_publishing": False,
+        "visual_review_required": True,
+        "rights_review_required": True,
+        "credits": CREDITS
+    }
 
-    response = SESSION.get(
-        "https://images-api.nasa.gov/search",
-        params={
-            "q": query,
-            "media_type": "image",
-            "page_size": 30
-        },
-        timeout=40
+    (OUT / "production_report.json").write_text(
+        json.dumps(report, indent=2),
+        encoding="utf-8"
     )
 
-    response.raise_for_status()
 
-    items = response.json().get(
-        "collection", {}
-    ).get("items", [])
+def find_video(queries, index):
 
-    for item in items:
+    for query in queries:
 
-        data = item.get("data", [{}])[0]
-        nasa_id = data.get("nasa_id", "")
+        print(f"Searching scene {index}: {query}")
 
-        if not nasa_id or nasa_id in USED:
-            continue
+        response = SESSION.get(
+            "https://pixabay.com/api/videos/",
+            params={
+                "key": KEY,
+                "q": query,
+                "video_type": "film",
+                "per_page": 50,
+                "safesearch": "true"
+            },
+            timeout=30
+        )
 
-        description = data.get(
-            "description", ""
-        ).lower()
-
-        if any(word in description for word in [
-            "copyright",
-            "all rights reserved",
-            "used with permission"
-        ]):
-            continue
-
-        links = item.get("links", [])
-
-        if not links:
-            continue
-
-        url = links[0].get("href")
-
-        if not url:
-            continue
-
-        try:
-            image = SESSION.get(
-                url, timeout=40
+        if response.status_code != 200:
+            raise RuntimeError(
+                f"Pixabay HTTP {response.status_code}"
             )
-            image.raise_for_status()
 
-            if not image.headers.get(
-                "Content-Type", ""
-            ).startswith("image/"):
+        hits = response.json().get("hits", [])
+
+        for hit in hits:
+
+            vid = hit.get("id")
+
+            if not vid or vid in USED:
                 continue
 
-            path = OUT / f"image_{index:02d}.jpg"
-            path.write_bytes(image.content)
+            tags = hit.get("tags", "").lower()
 
-            USED.add(nasa_id)
+            if not any(term in tags for term in [
+                "cnc", "milling", "lathe", "machining"
+            ]):
+                continue
 
-            CREDITS.append({
-                "scene": index,
-                "title": data.get("title"),
-                "nasa_id": nasa_id,
-                "credit": data.get("photographer"),
-                "description": data.get("description"),
-                "source": url
-            })
+            if hit.get("duration", 0) < 5:
+                continue
 
-            return path
+            videos = hit.get("videos", {})
 
-        except requests.RequestException:
-            continue
+            variants = sorted(
+                videos.values(),
+                key=lambda v: (
+                    v.get("width", 0) == 1920,
+                    v.get("width", 0)
+                ),
+                reverse=True
+            )
+
+            for variant in variants:
+
+                width = variant.get("width", 0)
+                height = variant.get("height", 0)
+                size = variant.get("size", 0)
+                url = variant.get("url")
+
+                if not url or width < 1280:
+                    continue
+
+                if height <= 0 or width / height < 1.5:
+                    continue
+
+                if size > 100 * 1024 * 1024:
+                    continue
+
+                path = OUT / f"source_{index:02d}.mp4"
+
+                try:
+                    with SESSION.get(
+                        url, stream=True, timeout=(10, 40)
+                    ) as download:
+
+                        download.raise_for_status()
+
+                        total = 0
+
+                        with path.open("wb") as file:
+                            for chunk in download.iter_content(
+                                chunk_size=1024 * 1024
+                            ):
+                                total += len(chunk)
+
+                                if total > 100 * 1024 * 1024:
+                                    raise ValueError("File too large")
+
+                                file.write(chunk)
+
+                    digest = hashlib.sha256(
+                        path.read_bytes()
+                    ).hexdigest()
+
+                    if digest in HASHES:
+                        path.unlink(missing_ok=True)
+                        continue
+
+                    info = probe(path)
+
+                    streams = [
+                        s for s in info["streams"]
+                        if s.get("codec_type") == "video"
+                    ]
+
+                    if not streams or duration(path) < 5:
+                        path.unlink(missing_ok=True)
+                        continue
+
+                    USED.add(vid)
+                    HASHES.add(digest)
+
+                    CREDITS.append({
+                        "scene": index,
+                        "id": vid,
+                        "query": query,
+                        "tags": tags,
+                        "author": hit.get("user"),
+                        "source": hit.get("pageURL"),
+                        "width": width,
+                        "height": height
+                    })
+
+                    print(f"Scene {index}: video found")
+                    save_report("searching")
+
+                    return path
+
+                except Exception as exc:
+                    print(
+                        f"Rejected clip {vid}: "
+                        f"{type(exc).__name__}"
+                    )
+                    path.unlink(missing_ok=True)
 
     raise RuntimeError(
-        f"No suitable NASA image: {query}"
+        f"No suitable video for scene {index}: {queries}"
     )
 
 
@@ -158,71 +238,64 @@ async def voiceover(text, index):
 
     path = OUT / f"voice_{index:02d}.mp3"
 
-    speech = edge_tts.Communicate(
-        text,
-        VOICE,
-        rate="-5%",
-        pitch="-5Hz"
-    )
+    for attempt in range(3):
+        try:
+            speech = edge_tts.Communicate(
+                text,
+                VOICE,
+                rate="+5%",
+                pitch="-5Hz"
+            )
 
-    await speech.save(str(path))
+            await asyncio.wait_for(
+                speech.save(str(path)),
+                timeout=60
+            )
 
-    return path
+            return path
+
+        except Exception:
+            if attempt == 2:
+                raise
+            await asyncio.sleep(2)
 
 
-def make_scene(image, audio, text, index):
-
-    seconds = duration(audio) + 0.3
-    frames = int(seconds * FPS) + 1
-
-    subtitle = OUT / f"text_{index:02d}.txt"
-
-    import textwrap
-
-    subtitle.write_text(
-        "\n".join(
-            textwrap.wrap(text, width=29)
-        ),
-        encoding="utf-8"
-    )
+def make_scene(video, audio, index):
 
     output = OUT / f"scene_{index:02d}.mp4"
 
-    zoom = (
-        "min(zoom+0.0007,1.18)"
-        if index % 2
-        else "if(eq(on,0),1.18,max(1.0,zoom-0.0007))"
-    )
+    audio_duration = duration(audio)
+
+    speed = max(1.0, audio_duration / 4.85)
+
+    if speed > 1.35:
+        raise RuntimeError(
+            f"Voice too long in scene {index}"
+        )
 
     vf = (
-        "scale=2160:3840:"
+        "scale=1920:1080:"
         "force_original_aspect_ratio=increase,"
-        "crop=2160:3840,"
-        f"zoompan=z='{zoom}':"
-        "x='iw/2-iw/zoom/2':"
-        "y='ih/2-ih/zoom/2':"
-        f"d={frames}:s=1080x1920:fps=30,"
-        "eq=contrast=1.07:saturation=1.08,"
-        "vignette=PI/7,"
-        f"drawtext=fontfile={FONT}:"
-        f"textfile={subtitle}:"
-        "fontsize=48:"
-        "fontcolor=white:"
-        "borderw=3:"
-        "bordercolor=black:"
-        "line_spacing=12:"
-        "x=(w-text_w)/2:"
-        "y=h*0.68,"
-        "fade=t=in:st=0:d=0.25,"
-        f"fade=t=out:st={max(0,seconds-0.25)}:d=0.25"
+        "crop=1920:1080,"
+        "setsar=1,"
+        "fps=30,"
+        "eq=contrast=1.04:saturation=1.03"
+    )
+
+    af = (
+        f"atempo={speed:.5f},"
+        "loudnorm=I=-16:TP=-1.5:LRA=7,"
+        "apad"
     )
 
     ffmpeg([
-        "-i", str(image),
+        "-i", str(video),
         "-i", str(audio),
+        "-map", "0:v:0",
+        "-map", "1:a:0",
         "-vf", vf,
-        "-af", "apad",
-        "-t", str(seconds),
+        "-af", af,
+        "-t", "5",
         "-c:v", "libx264",
         "-preset", "fast",
         "-crf", "19",
@@ -241,25 +314,34 @@ async def main():
 
     print(VERSION)
 
+    if not KEY:
+        raise RuntimeError("Missing PIXABAY_API_KEY")
+
+    sources = []
     clips = []
 
-    for index, (query, text) in enumerate(
-        SCENES, 1
-    ):
+    print("STAGE 1: Finding six unique videos")
 
-        print(f"Producing scene {index}")
+    for index, (queries, text) in enumerate(SCENES, 1):
+        sources.append(find_video(queries, index))
 
-        image = nasa_image(query, index)
+    print("STAGE 2: Producing narration and scenes")
 
-        audio = await voiceover(
-            text, index
-        )
+    for index, (_, text) in enumerate(SCENES, 1):
+
+        print(f"Rendering scene {index}/6")
+
+        audio = await voiceover(text, index)
 
         clip = make_scene(
-            image, audio, text, index
+            sources[index - 1],
+            audio,
+            index
         )
 
         clips.append(clip)
+
+    print("STAGE 3: Final assembly")
 
     concat = OUT / "concat.txt"
 
@@ -282,29 +364,24 @@ async def main():
         str(final)
     ])
 
-    report = {
-        "version": VERSION,
-        "duration": duration(final),
-        "resolution": "1080x1920",
-        "scenes": len(clips),
-        "paid_api_cost": 0,
-        "automatic_publishing": False,
-        "rights_review_required": True,
-        "credits": CREDITS
-    }
+    seconds = duration(final)
 
-    (OUT / "production_report.json").write_text(
-        json.dumps(
-            report,
-            indent=2,
-            ensure_ascii=False
-        ),
-        encoding="utf-8"
-    )
+    if not 29.5 <= seconds <= 30.5:
+        raise RuntimeError(
+            f"Unexpected final duration: {seconds}"
+        )
+
+    save_report("completed")
 
     print("CINEMATIC TEST COMPLETED")
+    print(f"Duration: {seconds:.2f} seconds")
     print(final)
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    try:
+        asyncio.run(main())
+
+    except Exception as exc:
+        save_report("failed", str(exc))
+        raise
