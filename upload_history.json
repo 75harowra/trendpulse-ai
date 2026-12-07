@@ -324,5 +324,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-07T22:13:41.069814+00:00"
+  },
+  "production_3f5e3324ba81a9d39a42a075": {
+    "topic": "How spacecraft heat shields work",
+    "title": "Inside the Fiery Armor: How Spacecraft Heat Shields Protect",
+    "long_title": "Inside the Fiery Armor: How Spacecraft Heat Shields Protect",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-07T22:31:20.362756+00:00"
   }
 }
