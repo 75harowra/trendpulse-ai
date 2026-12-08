@@ -346,5 +346,18 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-07T23:54:14.214143+00:00"
+  },
+  "production_5128537196a65a56cbece617": {
+    "topic": "CNIPA Releases Patent Application Guidance for Brain-Computer Interface Technology",
+    "title": "CNIPA Issues New Patent Guidance for Brain‑Computer Interfaces",
+    "long_title": "CNIPA Issues New Patent Guidance for Brain‑Computer Interfaces",
+    "short_title": "CNIPA Issues New Patent Guidance for Brain‑Computer Interfaces",
+    "sources": [
+      "https://news.google.com/rss/articles/CBMisAFBVV95cUxOaXZmRTV2OW1Bek9nOWt3UUZBMEp1dDB0X3ZPLTlncVhCQ01KMGl0Y0l3R2xnaWJTZVVVdlh6dThaenl6cHhSXzFtdUZtQldXd01aRUV6am55ZnAxbnA0UURNaC1lTzZwZ0cwSTlLMm5zcGpUTVdEVXUxckx4elh0SzFEWldCTTF0T2g1TTJJNWpQWUE3ci1YQ01jNVNHN2JuNllvZG1ieUs2czVRYTExTg?oc=5"
+    ],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-08T02:58:35.395605+00:00"
   }
 }
