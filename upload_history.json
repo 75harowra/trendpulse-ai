@@ -359,5 +359,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-08T02:58:35.395605+00:00"
+  },
+  "production_b945a5756ff0f4df07359b19": {
+    "topic": "How industrial vacuum pumps work",
+    "title": "How Industrial Vacuum Pumps Power Modern Manufacturing",
+    "long_title": "How Industrial Vacuum Pumps Power Modern Manufacturing",
+    "short_title": "How Industrial Vacuum Pumps Power Modern Manufacturing",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-08T05:41:59.577660+00:00"
   }
 }
