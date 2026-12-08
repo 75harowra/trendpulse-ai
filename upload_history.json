@@ -370,5 +370,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-08T05:41:59.577660+00:00"
+  },
+  "production_3bc2374763490e626898b25f": {
+    "topic": "How OLED screens produce colors",
+    "title": "The Science Behind OLED Color Magic",
+    "long_title": "The Science Behind OLED Color Magic",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-08T22:01:37.719644+00:00"
   }
 }
