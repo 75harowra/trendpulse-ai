@@ -405,5 +405,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-09T02:34:38.920798+00:00"
+  },
+  "production_e9f750cac694d0b22214fd92": {
+    "topic": "How smart electrical grids operate",
+    "title": "The Pulse of Tomorrow: Smart Grids in Action",
+    "long_title": "The Pulse of Tomorrow: Smart Grids in Action",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-09T07:07:48.846234+00:00"
   }
 }
