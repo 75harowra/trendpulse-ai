@@ -416,5 +416,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-09T07:07:48.846234+00:00"
+  },
+  "production_b29c3f2a46d972b19ff282a1": {
+    "topic": "How regenerative braking works",
+    "title": "Regenerative Braking: Capturing Motion, Powering the Future",
+    "long_title": "Regenerative Braking: Capturing Motion, Powering the Future",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-09T20:37:24.895636+00:00"
   }
 }
