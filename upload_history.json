@@ -381,5 +381,18 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-08T22:01:37.719644+00:00"
+  },
+  "production_1d4ae99be65699762e4d7363": {
+    "topic": "Rigetti Taps Anderon Foundry for 300mm Quantum Chip Production, Completes First Tape-Out",
+    "title": "Rigetti’s 300mm Quantum Chip Tape‑Out Breakthrough",
+    "long_title": "Rigetti’s 300mm Quantum Chip Tape‑Out Breakthrough",
+    "short_title": "Rigetti’s 300mm Quantum Chip Tape‑Out Breakthrough",
+    "sources": [
+      "https://news.google.com/rss/articles/CBMidkFVX3lxTE1XQ3RZY0tFY3FHUnE4bDRXYmE5MklJczdjc3psMXZkNm14LTNBOWJZU3lGeWpMakNUWDcxUXh1TFlYd3BLa3lJa0N2aVI5eHh0T1lBdkU3RVFiVUI3Wlc4SWp6eWtFNWFNMnZDTU42bUcxMndxdUE?oc=5"
+    ],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-09T00:04:09.491181+00:00"
   }
 }
