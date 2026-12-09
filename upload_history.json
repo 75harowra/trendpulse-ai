@@ -394,5 +394,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-09T00:04:09.491181+00:00"
+  },
+  "production_1e0dc0bf4bddc6fcaaf05236": {
+    "topic": "How jet engines produce thrust",
+    "title": "Jet Engines: The Science Behind Thrust",
+    "long_title": "Jet Engines: The Science Behind Thrust",
+    "short_title": "Jet Engines: The Science Behind Thrust",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-09T02:34:38.920798+00:00"
   }
 }
