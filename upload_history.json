@@ -427,5 +427,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-09T20:37:24.895636+00:00"
+  },
+  "production_f99954f266e75adeb6866e1d": {
+    "topic": "How tunnel boring machines work",
+    "title": "Beneath the Surface: The Science of Tunnel Boring",
+    "long_title": "Beneath the Surface: The Science of Tunnel Boring",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-09T21:01:40.254220+00:00"
   }
 }
