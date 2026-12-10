@@ -462,5 +462,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-10T06:51:09.525464+00:00"
+  },
+  "production_2ccca18fe418ff8f8f5755af": {
+    "topic": "How tidal power generates electricity",
+    "title": "Tidal Power: Harnessing the Ocean’s Rhythm for Clean Energy",
+    "long_title": "Tidal Power: Harnessing the Ocean’s Rhythm for Clean Energy",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-10T20:40:57.498688+00:00"
   }
 }
