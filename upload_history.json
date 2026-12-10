@@ -449,5 +449,18 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-10T04:06:59.836588+00:00"
+  },
+  "production_fd112191b19bf1d59265bf56": {
+    "topic": "EeroQ Completes Tapeout of 16,000-Electron Maple Lake Quantum Processor Architecture for Fabrication at Sandia National Laboratories",
+    "title": "EeroQ’s 16,000‑Electron Maple Lake Quantum Processor Tapeout",
+    "long_title": "EeroQ’s 16,000‑Electron Maple Lake Quantum Processor Tapeout",
+    "short_title": "EeroQ’s 16,000‑Electron Maple Lake Quantum Processor Tapeout",
+    "sources": [
+      "https://news.google.com/rss/articles/CBMi-wFBVV95cUxOQlh5QmNLN0NBRFVrWUViLVc2Y0lVRDZTRzBySURtR3JDcUFBR2o1MV9IYmltbmRQS1VSVnprNnI4YXkxMjVIYkV6YmdEazFPczFxaTBENF9SZG1rQ2ZIQjh3NFRQbm9pNXJ6V082TXdmN1JaYXB2MjJYNl92OFd6XzdSWXdKejdfcjlDZGNWUHNuR3NMUVVHaGJ3WXE3Tk5RNHVkQW1Pa0NrREM0c0lxdHprX0NTZ0EwR2dsUzJqcDUxYVYxMDJQU29SWW52SHIyOVhhX0dKNm5SeXl6TEw2NWVLZWU1d3ViT201QTdMZ3ZVQTFkN2YtT2Rac9IBgAJBVV95cUxPR20xT2k2amVNbjIwQUJKZ2FtbkZOSHZtUjhOc294M3hQZF9vWXJoQlhXMEdWLTZyRG9SSjRhcUMyWmx6dWJ5aERXOW1qc21MR1pldzRRSkpKMHRWUUtWSUpjVXpLYy11NG9UR2Y1M283OFVpOE1mcUZIMEl3RWk4QW94U1J6TGdnOFlDeEx1emNSSncyS190QnRsTzRwSE5zUFpvNDBSNWxwNE1uTHFkYnZ1RS04amNtVGF1VkxyY3B4dEVjVlVERUREajlCbmJRZWdlajhObnVKV3VaVzBma0NvUlgzYTRDN1RSN1pIYzhhN0U4QUdudlFIOXN3cE1t?oc=5"
+    ],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-10T06:51:09.525464+00:00"
   }
 }
