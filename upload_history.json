@@ -438,5 +438,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-09T21:01:40.254220+00:00"
+  },
+  "production_125c6fe181a67c607d38eada": {
+    "topic": "How industrial compressors work",
+    "title": "Inside the Heart of Industry: How Compressors Power Modern",
+    "long_title": "Inside the Heart of Industry: How Compressors Power Modern",
+    "short_title": "Inside the Heart of Industry: How Compressors Power Modern",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-10T04:06:59.836588+00:00"
   }
 }
