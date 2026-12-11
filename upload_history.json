@@ -495,5 +495,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-11T06:35:46.565973+00:00"
+  },
+  "production_b683460b50630d4b8578a42d": {
+    "topic": "How earthquake sensors work",
+    "title": "How Earthquake Sensors Capture the Planet's Tremors",
+    "long_title": "How Earthquake Sensors Capture the Planet's Tremors",
+    "short_title": "How Earthquake Sensors Capture the Planet's Tremors",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-11T08:33:21.311000+00:00"
   }
 }
