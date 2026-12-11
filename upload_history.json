@@ -473,5 +473,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-10T20:40:57.498688+00:00"
+  },
+  "production_4368db8f38cf4ad2bea682f4": {
+    "topic": "How magnetic levitation trains work",
+    "title": "How Magnetic Levitation Trains Glide: Science Behind the Speed",
+    "long_title": "How Magnetic Levitation Trains Glide: Science Behind the Speed",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-11T03:31:04.313881+00:00"
   }
 }
