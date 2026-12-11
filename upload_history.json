@@ -484,5 +484,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-11T03:31:04.313881+00:00"
+  },
+  "production_bc7978b0421d2c7c11046c72": {
+    "topic": "How optical microscopes work",
+    "title": "How Optical Microscopes Reveal the Hidden World of Cells",
+    "long_title": "How Optical Microscopes Reveal the Hidden World of Cells",
+    "short_title": "How Optical Microscopes Reveal the Hidden World of Cells",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-11T06:35:46.565973+00:00"
   }
 }
