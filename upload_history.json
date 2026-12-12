@@ -517,5 +517,18 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-12T03:26:16.832486+00:00"
+  },
+  "production_7d42232a0b078a057518438d": {
+    "topic": "US tightens export controls on quantum computing, semiconductor technology",
+    "title": "US Tightens Export Controls on Quantum Computing and",
+    "long_title": "US Tightens Export Controls on Quantum Computing and",
+    "short_title": "US Tightens Export Controls on Quantum Computing and",
+    "sources": [
+      "https://news.google.com/rss/articles/CBMitAFBVV95cUxOQkFhdXNRaGp6ZEZQNWRZVllBSWxEcjI4RUt0VDdfOXRaRk9XRVZBcG1MajRYZlFtVFRrbERPZktvei02ekVXLWdNWU5qREFYRWJ1YkdITWJmUVp2N3hMMTU5eU5JTjNpQ2V1YjI4MzVYYjRlQTlnNXkycXp2Z1JkZjh0ZnRaOWJvZlVOazRXdEpleTdoOXVvVmN2S1VGWEhoOVpOQnYwbV9OTTVJT3U2LVEtQXk?oc=5"
+    ],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-12T06:33:05.869392+00:00"
   }
 }
