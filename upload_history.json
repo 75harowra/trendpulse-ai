@@ -506,5 +506,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-11T08:33:21.311000+00:00"
+  },
+  "production_965f7da148dc0909e0a2a46f": {
+    "topic": "How 3D metal printing works",
+    "title": "Inside 3D Metal Printing: From Powder to Precision Parts",
+    "long_title": "Inside 3D Metal Printing: From Powder to Precision Parts",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-12T03:26:16.832486+00:00"
   }
 }
