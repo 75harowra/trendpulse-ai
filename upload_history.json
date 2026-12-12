@@ -530,5 +530,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-12T06:33:05.869392+00:00"
+  },
+  "production_60ba90d3068faf922577a413": {
+    "topic": "How wireless charging works",
+    "title": "Wireless Charging: Powering Devices Without Cords",
+    "long_title": "Wireless Charging: Powering Devices Without Cords",
+    "short_title": "Wireless Charging: Powering Devices Without Cords",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-12T08:45:32.887286+00:00"
   }
 }
