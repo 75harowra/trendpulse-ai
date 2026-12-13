@@ -563,5 +563,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-13T05:13:26.662115+00:00"
+  },
+  "production_ecae7fd88847ee6a9d257095": {
+    "topic": "How weather radar works",
+    "title": "Inside the Eye: How Weather Radar Maps the Sky",
+    "long_title": "Inside the Eye: How Weather Radar Maps the Sky",
+    "short_title": "Inside the Eye: How Weather Radar Maps the Sky",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-13T06:53:00.674813+00:00"
   }
 }
