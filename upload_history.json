@@ -541,5 +541,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-12T08:45:32.887286+00:00"
+  },
+  "production_8ab0367051a643e874a588a8": {
+    "topic": "How electric transformers work",
+    "title": "The Hidden Power: How Electric Transformers Shape Our World",
+    "long_title": "The Hidden Power: How Electric Transformers Shape Our World",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-13T02:03:43.231479+00:00"
   }
 }
