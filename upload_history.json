@@ -552,5 +552,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-13T02:03:43.231479+00:00"
+  },
+  "production_f6398d30d5dfa6b6e3422533": {
+    "topic": "How hydraulic systems work",
+    "title": "Hydraulic Power: From Fluid Pressure to Mighty Motion",
+    "long_title": "Hydraulic Power: From Fluid Pressure to Mighty Motion",
+    "short_title": "Hydraulic Power: From Fluid Pressure to Mighty Motion",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-13T05:13:26.662115+00:00"
   }
 }
