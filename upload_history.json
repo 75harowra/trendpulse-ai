@@ -574,5 +574,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-13T06:53:00.674813+00:00"
+  },
+  "production_048973dd51a5d436a78b0701": {
+    "topic": "How radio telescopes detect signals",
+    "title": "How Radio Telescopes Capture the Universe's Whispering Signals",
+    "long_title": "How Radio Telescopes Capture the Universe's Whispering Signals",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-14T01:58:15.301762+00:00"
   }
 }
