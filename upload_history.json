@@ -585,5 +585,16 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-14T01:58:15.301762+00:00"
+  },
+  "production_52a7df0424f2ac595ed8775f": {
+    "topic": "How helicopter rotors generate lift",
+    "title": "How Helicopter Rotors Generate Lift",
+    "long_title": "How Helicopter Rotors Generate Lift",
+    "short_title": "How Helicopter Rotors Generate Lift",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "generated_at": "2026-12-14T04:24:01.727316+00:00"
   }
 }
