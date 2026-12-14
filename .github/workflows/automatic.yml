@@ -1,5 +1,5 @@
 
-name: TrendPulse Global V9 - Smart Production
+name: TrendPulse Global V10 - Smart Production
 
 on:
   workflow_dispatch:
@@ -7,16 +7,22 @@ on:
       mode:
         description: Video type
         required: true
-        default: long
+        default: short
         type: choice
         options:
-          - long
           - short
+          - long
+
+      topic:
+        description: Custom topic (optional)
+        required: false
+        default: ""
+        type: string
 
   schedule:
     - cron: '15 10 * * *'
-    - cron: '15 13 * * *'
     - cron: '15 17 * * *'
+    - cron: '15 13 * * 0'
 
 permissions:
   contents: write
@@ -52,7 +58,7 @@ jobs:
         run: |
           if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
             MODE="$MANUAL_MODE"
-          elif [ "$SCHEDULE" = "15 10 * * *" ]; then
+          elif [ "$SCHEDULE" = "15 13 * * 0" ]; then
             MODE="long"
           else
             MODE="short"
@@ -70,25 +76,25 @@ jobs:
 
       - name: Validate Python files
         run: |
-          python -m py_compile main.py
           python -m py_compile writer.py
           python -m py_compile voice.py
           python -m py_compile video.py
 
       - name: Prepare production
         run: |
+          rm -rf audio subtitles videos
+          rm -f scripts.json
+
           mkdir -p audio subtitles videos
 
           if [ ! -f upload_history.json ]; then
             echo '{}' > upload_history.json
           fi
 
-      - name: Global trend research
-        run: python main.py
-
-      - name: Cinematic script generation
+      - name: Generate professional script
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          VIDEO_TOPIC: ${{ inputs.topic }}
         run: python writer.py
 
       - name: Validate cinematic scenes
@@ -106,13 +112,19 @@ jobs:
               raise RuntimeError("No scripts generated")
 
           mode = os.environ["UPLOAD_MODE"]
-          key = "short_scenes" if mode == "short" else "scenes"
+          short = mode == "short"
+
+          key = "short_scenes" if short else "scenes"
+          expected = 6 if short else 12
 
           for item in topics:
               scenes = item.get(key, [])
 
-              if not isinstance(scenes, list) or not scenes:
-                  raise RuntimeError("Missing cinematic scenes")
+              if not isinstance(scenes, list):
+                  raise RuntimeError("Invalid scenes")
+
+              if len(scenes) != expected:
+                  raise RuntimeError("Incorrect scene count")
 
               for scene in scenes:
                   if not isinstance(scene, dict):
@@ -121,13 +133,32 @@ jobs:
                   if not scene.get("narration", "").strip():
                       raise RuntimeError("Missing narration")
 
-              print("Validated scenes:", len(scenes))
+                  if len(scene.get("search_queries", [])) < 2:
+                      raise RuntimeError("Missing visual queries")
+
+              script = " ".join(
+                  scene["narration"] for scene in scenes
+              )
+
+              count = len(script.split())
+
+              minimum = 65 if short else 300
+              maximum = 85 if short else 450
+
+              if not minimum <= count <= maximum:
+                  raise RuntimeError("Invalid word count")
+
+              print("Title:", item["title"])
+              print("Scenes:", len(scenes))
+              print("Words:", count)
+
+          print("SCRIPT QUALITY PASSED")
           PY
 
-      - name: Cinematic voice and timing
+      - name: Generate cinematic voice
         run: python voice.py
 
-      - name: Cinematic video production
+      - name: Produce cinematic video
         env:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
         run: python video.py
@@ -142,14 +173,44 @@ jobs:
 
           short = os.environ["UPLOAD_MODE"] == "short"
           prefix = "short" if short else "video"
-          expected = (1080, 1920) if short else (1920, 1080)
 
-          videos = list(Path("videos").glob(f"{prefix}_*.mp4"))
+          expected = (
+              (1080, 1920) if short else (1920, 1080)
+          )
 
-          if not videos:
-              raise RuntimeError("No videos generated")
+          minimum_ratio = 90 if short else 80
 
-          for video in videos:
+          scripts = json.loads(
+              Path("scripts.json").read_text()
+          )
+
+          topics = scripts["selected_topics"]
+
+          for index, item in enumerate(topics, 1):
+
+              video = Path(f"videos/{prefix}_{index}.mp4")
+              details_file = Path(f"videos/details_{index}.json")
+
+              if not video.exists():
+                  raise RuntimeError("Missing video")
+
+              if not details_file.exists():
+                  raise RuntimeError("Missing quality report")
+
+              details = json.loads(details_file.read_text())
+
+              if not details.get("quality_gate_passed"):
+                  raise RuntimeError("Quality gate failed")
+
+              if not details.get("audio_verified"):
+                  raise RuntimeError("Audio verification failed")
+
+              if not details.get("captions_added"):
+                  raise RuntimeError("Missing captions")
+
+              if details.get("video_percentage", 0) < minimum_ratio:
+                  raise RuntimeError("Insufficient moving footage")
+
               result = subprocess.check_output([
                   "ffprobe",
                   "-v", "error",
@@ -191,21 +252,26 @@ jobs:
               if duration <= 0:
                   raise RuntimeError("Invalid duration")
 
-              if short and duration > 180:
-                  raise RuntimeError("Short exceeds duration limit")
+              if short and duration > 60:
+                  raise RuntimeError("Short exceeds 60 seconds")
+
+              if short and not 30 <= duration <= 40:
+                  print("WARNING: Outside target duration")
 
               print("Verified:", video)
               print("Resolution:", resolution)
-              print("Duration:", duration)
+              print("Duration:", round(duration, 2))
+              print("Video ratio:", details["video_percentage"])
+
+          print("ALL QUALITY CHECKS PASSED")
           PY
 
       - name: Save production artifacts
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: trendpulse-${{ github.run_id }}
+          name: trendpulse-${{ github.run_id }}-${{ github.run_attempt }}
           path: |
-            trends.json
             scripts.json
             audio/
             subtitles/
@@ -213,7 +279,7 @@ jobs:
           retention-days: 7
           if-no-files-found: warn
 
-      - name: Update anti-repeat history
+      - name: Update production history
         run: |
           python - <<'PY'
           import json
@@ -222,42 +288,41 @@ jobs:
           from pathlib import Path
           from datetime import datetime, timezone
 
-          path = Path("upload_history.json")
-          history = json.loads(path.read_text())
+          path = Path("production_history.json")
+
+          history = (
+              json.loads(path.read_text())
+              if path.exists()
+              else {}
+          )
 
           if not isinstance(history, dict):
-              raise RuntimeError("Invalid history")
+              raise RuntimeError("Invalid production history")
 
           data = json.loads(
               Path("scripts.json").read_text()
           )
 
           mode = os.environ["UPLOAD_MODE"]
-          prefix = "short" if mode == "short" else "video"
 
-          for index, item in enumerate(
-              data["selected_topics"], 1
-          ):
-              video = Path(f"videos/{prefix}_{index}.mp4")
-
-              if not video.exists():
-                  continue
+          for item in data["selected_topics"]:
 
               topic = item.get("topic") or item["title"]
 
               key = "production_" + hashlib.sha256(
-                  topic.lower().strip().encode()
+                  (topic.lower().strip() + "|" + mode).encode()
               ).hexdigest()[:24]
 
               history[key] = {
                   "topic": topic,
                   "title": item["title"],
-                  "long_title": item["title"],
+                  "long_title": item["title"] if mode == "long" else "",
                   "short_title": item.get("short_title", ""),
                   "sources": item.get("sources", []),
                   "mode": mode,
                   "status": "produced_not_published",
                   "published": False,
+                  "review_required": True,
                   "generated_at": datetime.now(
                       timezone.utc
                   ).isoformat()
@@ -272,7 +337,7 @@ jobs:
               encoding="utf-8"
           )
 
-          print("History saved:", len(history))
+          print("Production history:", len(history))
           PY
 
       - name: Save history to GitHub
@@ -280,20 +345,22 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add upload_history.json
+          git add production_history.json
 
           if git diff --cached --quiet; then
             echo "No history changes"
           else
-            git commit -m "Update TrendPulse production history"
+            git commit -m "Update TrendPulse V10 production history"
             git pull --rebase origin main
             git push origin HEAD:main
           fi
 
       - name: Production completed
         run: |
-          echo "TRENDPULSE GLOBAL V9"
-          echo "Production completed successfully."
-          echo "Download your video from Artifacts."
-          echo "Review before publishing."
-          echo "Automatic YouTube publishing is disabled."
+          echo "================================"
+          echo "TRENDPULSE GLOBAL V10"
+          echo "PRODUCTION SUCCESSFUL"
+          echo "Download video from Artifacts"
+          echo "Review video before publishing"
+          echo "Automatic publishing disabled"
+          echo "================================"
