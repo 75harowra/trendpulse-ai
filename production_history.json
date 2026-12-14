@@ -10,5 +10,17 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-14T04:59:01.237819+00:00"
+  },
+  "production_2fe97b60f716057aa7461887": {
+    "topic": "How neural processing units work",
+    "title": "Inside Neural Processing Units: How Brain‑Like Chips Compute",
+    "long_title": "",
+    "short_title": "Inside Neural Processing Units: How Brain‑Like Chips Compute",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-14T07:04:18.284781+00:00"
   }
 }
