@@ -34,5 +34,17 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-15T07:40:40.581892+00:00"
+  },
+  "production_cdef609310e925ebcebc91ba": {
+    "topic": "How industrial robots detect objects",
+    "title": "How Industrial Robots Detect Objects in Real Time",
+    "long_title": "",
+    "short_title": "How Industrial Robots Detect Objects in Real Time",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-15T13:19:48.784960+00:00"
   }
 }
