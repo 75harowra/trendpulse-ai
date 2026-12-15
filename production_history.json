@@ -22,5 +22,17 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-14T07:04:18.284781+00:00"
+  },
+  "production_5a5ec0cbce6841b9d91807d0": {
+    "topic": "How GPU memory works",
+    "title": "GPU Memory: The Brain of Graphics",
+    "long_title": "",
+    "short_title": "GPU Memory: The Brain of Graphics",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-15T07:40:40.581892+00:00"
   }
 }
