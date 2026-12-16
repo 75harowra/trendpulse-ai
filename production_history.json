@@ -145,5 +145,20 @@
     "video_id": "dy4LYbEVOMo",
     "privacy": "public",
     "published_at": "2026-12-16T22:01:46.168722+00:00"
+  },
+  "production_364d0096d7ad4928db820c8d": {
+    "topic": "How coral reefs support marine life",
+    "title": "How Coral Reefs Support Marine Life",
+    "long_title": "",
+    "short_title": "How Coral Reefs Support Marine Life",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-16T22:34:10.815135+00:00",
+    "video_id": "gYuAr0Ttq4E",
+    "privacy": "public",
+    "published_at": "2026-12-16T22:34:13.459281+00:00"
   }
 }
