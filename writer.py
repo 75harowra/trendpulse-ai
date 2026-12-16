@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from difflib import SequenceMatcher
 from groq import Groq
 
-VERSION = "10.0 Smart Content"
+VERSION = "10.1 Smart Content - Script Precision"
 
 MODE = os.getenv("UPLOAD_MODE", "short").strip()
 MANUAL_TOPIC = os.getenv("VIDEO_TOPIC", "").strip()
@@ -259,6 +259,15 @@ def make_prompt(topic, articles):
         "350-430 words total"
     )
 
+    scene_budget = (
+        "Scene 1: 11-13 narration words; scenes 2-6: 12-13 words EACH. "
+        "Aim for 71-78 words total. Scene 1 must be two short sentences: "
+        "a concrete opening of 5-8 words, then a short explanatory sentence."
+        if SHORT else
+        "Aim for 360-396 words total, about 30-33 narration words per scene. "
+        "Scene 1 must begin with a concrete sentence of 5-8 words."
+    )
+
     return f"""
 Create an original professional science
 documentary for TrendPulse Global.
@@ -269,11 +278,20 @@ Mode: {MODE}
 
 Return exactly {SCENE_COUNT} scenes.
 Total narration: {target}.
+Count only whitespace-separated words in narration, not titles or visuals.
+{scene_budget}
+Before returning JSON, silently count each narration and the total.
+Rewrite any scene that is outside its target; do not omit a scene.
 
 OPENING RULES:
 Start immediately with a surprising,
 accurate scientific fact or question.
-First sentence maximum 10 words.
+The first narration sentence MUST contain 5-8 words and end with a period
+or question mark (absolute maximum 10 words).
+Never begin with "Did you know", "Imagine a world", "In this video",
+"Welcome", "Hello", "Hi everyone", or "Hey everyone".
+Example of a valid 6-word opening: "Light can carry information through glass."
+Write a new opening specific to this topic; do not copy the example.
 No introduction or channel greeting.
 Show the main physical subject immediately.
 Avoid vague dramatic statements.
@@ -412,7 +430,7 @@ def validate(item, topic, articles):
 
     if not MIN_WORDS <= wc <= MAX_WORDS:
         raise ValueError(
-            f"Invalid word count: {wc}"
+            f"Invalid word count: {wc}; required {MIN_WORDS}-{MAX_WORDS} narration words"
         )
 
     hook = cleaned[0]["narration"]
@@ -422,7 +440,10 @@ def validate(item, topic, articles):
     )[0]
 
     if len(first_sentence.split()) > 10:
-        raise ValueError("Opening sentence too long")
+        raise ValueError(
+            f"Opening sentence too long ({len(first_sentence.split())} words); "
+            "use a concrete 5-8-word first sentence ending in punctuation"
+        )
 
     if re.match(
         r"^(welcome|hello|hi everyone|"
@@ -553,9 +574,9 @@ def main():
     if MANUAL_TOPIC:
         jobs = jobs * 3
 
-    for topic, articles in jobs:
+    feedback = ""
 
-        feedback = ""
+    for topic, articles in jobs:
 
         for model in models:
 
@@ -661,7 +682,8 @@ def main():
                 feedback = (
                     "\nCorrect this error: "
                     + str(error)
-                    + ". Follow all requirements."
+                    + ". Count narration words before returning. "
+                    "Return a complete new JSON with all requirements satisfied."
                 )
 
                 print(
