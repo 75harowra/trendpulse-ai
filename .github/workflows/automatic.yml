@@ -25,10 +25,6 @@ on:
         default: false
         type: boolean
 
-  schedule:
-    - cron: '15 10 * * *'
-    - cron: '15 17 * * *'
-    - cron: '15 13 * * 0'
 
 permissions:
   contents: write
@@ -44,7 +40,7 @@ jobs:
 
     env:
       PYTHONUNBUFFERED: "1"
-      AUTO_PUBLISH: ${{ github.event_name == 'schedule' || inputs.publish == true }}
+      AUTO_PUBLISH: ${{ inputs.publish == true }}
 
     steps:
       - name: Checkout repository
@@ -59,17 +55,12 @@ jobs:
 
       - name: Select production mode
         env:
-          EVENT_NAME: ${{ github.event_name }}
-          SCHEDULE: ${{ github.event.schedule }}
           MANUAL_MODE: ${{ inputs.mode }}
         run: |
-          if [ "$EVENT_NAME" = "workflow_dispatch" ]; then
-            MODE="$MANUAL_MODE"
-          elif [ "$SCHEDULE" = "15 13 * * 0" ]; then
-            MODE="long"
-          else
-            MODE="short"
-          fi
+          case "$MANUAL_MODE" in
+            short|long) MODE="$MANUAL_MODE" ;;
+            *) echo "Invalid production mode"; exit 1 ;;
+          esac
 
           echo "UPLOAD_MODE=$MODE" >> "$GITHUB_ENV"
           echo "Production mode: $MODE"
