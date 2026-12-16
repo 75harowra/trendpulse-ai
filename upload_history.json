@@ -609,5 +609,18 @@
     "published": true,
     "mode": "short",
     "published_at": "2026-12-16T21:08:55.419948+00:00"
+  },
+  "26b751cddd2949a354f191f36323b4c22965888e71ab15ff34a653898c5d31fe": {
+    "video_id": "9l9ppOUbMV0",
+    "title": "How Extreme Ultraviolet Lithography Shapes Tomorrow's Chips",
+    "topic": "How extreme ultraviolet lithography works",
+    "long_title": "How Extreme Ultraviolet Lithography Shapes Tomorrow's Chips",
+    "short_title": "",
+    "sources": [],
+    "privacy": "public",
+    "requested_privacy": "public",
+    "published": true,
+    "mode": "long",
+    "published_at": "2026-12-16T21:22:16.143741+00:00"
   }
 }
