@@ -12,7 +12,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-VERSION = "14.1 Cinematic Director - Mobile Captions"
+VERSION = "14.2 Nature and Space - Mobile Captions"
 KEY = os.getenv("PIXABAY_API_KEY", "").strip()
 MODE = os.getenv("UPLOAD_MODE", "long").strip()
 
@@ -59,30 +59,127 @@ inside today many different
 """.split())
 
 PROFILES = {
-    "ai": ["ai processor", "computer chip", "semiconductor wafer"],
-    "chip": ["microchip", "silicon wafer", "chip manufacturing"],
-    "processor": ["computer processor", "microchip", "motherboard"],
-    "gpu": ["graphics card", "gpu processor", "computer chip"],
-    "ram": ["computer memory", "ram module", "motherboard"],
-    "ssd": ["solid state drive", "flash memory"],
-    "robot": ["industrial robot", "robotic arm", "factory automation"],
-    "laser": ["laser cutting machine", "industrial laser"],
-    "cnc": ["cnc milling machine", "metal machining"],
-    "battery": ["lithium battery", "battery cells"],
-    "solar": ["solar panels", "solar farm"],
-    "wind": ["wind turbine", "wind farm"],
-    "satellite": ["satellite", "spacecraft", "earth orbit"],
-    "aircraft": ["airplane", "jet engine", "aircraft cockpit"],
-    "engine": ["jet engine", "engine turbine"],
-    "tunnel": ["tunnel boring machine", "tunnel construction"],
-    "fiber": ["fiber optic cable", "optical fiber"],
-    "quantum": ["quantum computer", "quantum laboratory"],
-    "hybrid": ["hybrid car", "electric motor"],
-    "braking": ["electric car", "car braking"],
-    "geothermal": ["geothermal power plant", "geyser"],
-    "train": ["train", "railway", "locomotive"],
-    "elevator": ["elevator", "elevator shaft"],
-    "submarine": ["submarine", "submersible"]
+    "moon": [
+        "moon craters",
+        "lunar surface",
+        "moon close up"
+    ],
+    "saturn": [
+        "saturn planet",
+        "saturn rings"
+    ],
+    "mars": [
+        "mars planet",
+        "mars landscape"
+    ],
+    "jupiter": [
+        "jupiter planet",
+        "jupiter atmosphere"
+    ],
+    "galaxy": [
+        "galaxy",
+        "spiral galaxy"
+    ],
+    "nebula": [
+        "nebula",
+        "star forming nebula"
+    ],
+    "comet": [
+        "comet space",
+        "comet tail"
+    ],
+    "eclipse": [
+        "lunar eclipse",
+        "blood moon"
+    ],
+    "aurora": [
+        "aurora borealis",
+        "northern lights"
+    ],
+    "coral": [
+        "coral reef",
+        "reef fish"
+    ],
+    "wave": [
+        "ocean waves",
+        "waves breaking"
+    ],
+    "jellyfish": [
+        "jellyfish underwater"
+    ],
+    "whale": [
+        "humpback whale",
+        "whale underwater"
+    ],
+    "turtle": [
+        "sea turtle",
+        "turtle underwater"
+    ],
+    "kelp": [
+        "kelp forest",
+        "underwater kelp"
+    ],
+    "octopus": [
+        "octopus underwater",
+        "octopus camouflage"
+    ],
+    "shark": [
+        "shark underwater"
+    ],
+    "dolphin": [
+        "dolphin underwater"
+    ],
+    "rainforest": [
+        "tropical rainforest",
+        "rainforest canopy"
+    ],
+    "redwood": [
+        "redwood forest",
+        "redwood trees"
+    ],
+    "fungi": [
+        "forest fungi",
+        "forest mushrooms"
+    ],
+    "canopy": [
+        "forest canopy",
+        "tree canopy"
+    ],
+    "mangrove": [
+        "mangrove forest",
+        "mangrove roots"
+    ],
+    "woodpecker": [
+        "woodpecker tree"
+    ],
+    "boreal": [
+        "boreal forest",
+        "snowy forest"
+    ],
+    "dune": [
+        "sand dunes",
+        "desert dunes"
+    ],
+    "camel": [
+        "camel desert",
+        "camel dunes"
+    ],
+    "cacti": [
+        "desert cactus",
+        "cactus closeup"
+    ],
+    "fox": [
+        "fennec fox",
+        "desert fox"
+    ],
+    "sandstorm": [
+        "desert sandstorm",
+        "blowing sand"
+    ],
+    "namib": [
+        "namib desert",
+        "namib dunes"
+    ]
 }
 
 
