@@ -58,5 +58,17 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-16T04:46:42.125293+00:00"
+  },
+  "production_6af3ab3889ee6cb17b314f85": {
+    "topic": "How robotic arms achieve precision",
+    "title": "Robotic Arms: Micron Precision Unveiled",
+    "long_title": "",
+    "short_title": "Robotic Arms: Micron Precision Unveiled",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-16T08:02:34.252274+00:00"
   }
 }
