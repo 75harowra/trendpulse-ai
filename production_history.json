@@ -115,5 +115,20 @@
     "video_id": "f5N4vUY_Is0",
     "privacy": "public",
     "published_at": "2026-12-16T21:40:48.952247+00:00"
+  },
+  "production_6deedee0ea66ec5b22ef2002": {
+    "topic": "Why the Moon is covered in craters",
+    "title": "Why the Moon Is Covered in Craters",
+    "long_title": "",
+    "short_title": "Why the Moon Is Covered in Craters",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-16T21:51:15.366980+00:00",
+    "video_id": "CpxJBH0OoJ4",
+    "privacy": "public",
+    "published_at": "2026-12-16T21:51:17.510095+00:00"
   }
 }
