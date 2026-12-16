@@ -12,7 +12,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-VERSION = "14.0 Cinematic Director"
+VERSION = "14.1 Cinematic Director - Mobile Captions"
 KEY = os.getenv("PIXABAY_API_KEY", "").strip()
 MODE = os.getenv("UPLOAD_MODE", "long").strip()
 
@@ -814,10 +814,10 @@ def render(index, item):
             f"subtitles={local_srt}:"
             "force_style='"
             "FontName=DejaVu Sans,"
-            f"FontSize={16 if SHORT else 18},"
+            f"FontSize={10 if SHORT else 18},"
             "PrimaryColour=&H00FFFFFF,"
             "OutlineColour=&H00000000,"
-            "Outline=2,Shadow=1,Bold=1,"
+            f"Outline={1.3 if SHORT else 2},Shadow={0.5 if SHORT else 1},Bold=1,"
             "Alignment=2,"
             f"MarginL={25 if SHORT else 35},"
             f"MarginR={35 if SHORT else 35},"
