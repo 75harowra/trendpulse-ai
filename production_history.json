@@ -130,5 +130,20 @@
     "video_id": "CpxJBH0OoJ4",
     "privacy": "public",
     "published_at": "2026-12-16T21:51:17.510095+00:00"
+  },
+  "production_5d0bda339147e7252b6b04a1": {
+    "topic": "How tropical rainforests recycle water",
+    "title": "How Tropical Rainforests Recycle Water",
+    "long_title": "How Tropical Rainforests Recycle Water",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-16T22:01:38.719476+00:00",
+    "video_id": "dy4LYbEVOMo",
+    "privacy": "public",
+    "published_at": "2026-12-16T22:01:46.168722+00:00"
   }
 }
