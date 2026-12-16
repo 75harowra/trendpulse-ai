@@ -46,5 +46,17 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-15T13:19:48.784960+00:00"
+  },
+  "production_6f48b4886839f548f51f4368": {
+    "topic": "How semiconductor chips are manufactured",
+    "title": "Inside the Chip: From Sand to Silicon Superhighway",
+    "long_title": "",
+    "short_title": "Inside the Chip: From Sand to Silicon Superhighway",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-16T04:46:42.125293+00:00"
   }
 }
