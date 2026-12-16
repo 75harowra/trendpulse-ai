@@ -13,7 +13,7 @@ from google.auth.transport.requests import Request
 from googleapiclient.discovery import build
 from googleapiclient.http import MediaFileUpload
 
-VERSION = "4.1 Smart Upload"
+VERSION = "4.2 V10 Safe Upload"
 
 MODE = os.getenv("UPLOAD_MODE", "long").strip()
 PRIVACY = os.getenv("YOUTUBE_PRIVACY", "public")
@@ -314,7 +314,7 @@ used_sources = set()
 
 for entry in history.values():
 
-    if not isinstance(entry, dict):
+    if not isinstance(entry, dict) or not entry.get("video_id"):
         continue
 
     for field in [
@@ -342,6 +342,7 @@ playlist = channel[
 ]["relatedPlaylists"]["uploads"]
 
 page_token = None
+live_titles = {}
 
 while True:
 
@@ -360,11 +361,20 @@ while True:
 
         if title:
             published.add(title)
+            video_id = item["snippet"].get("resourceId", {}).get("videoId")
+            if video_id:
+                live_titles[video_id] = {"title": item["snippet"]["title"]}
 
     page_token = response.get("nextPageToken")
 
     if not page_token:
         break
+
+
+if os.getenv("UPLOAD_CHECK_ONLY") == "1":
+    Path("youtube_titles.json").write_text(json.dumps(live_titles), encoding="utf-8")
+    print("YouTube connection and live duplicate history verified:", len(live_titles))
+    raise SystemExit(0)
 
 
 def duplicate(value):
@@ -434,6 +444,15 @@ for metadata in sorted(
             encoding="utf-8"
         )
     )
+
+    minimum_ratio = 90 if MODE == "short" else 80
+    if not (
+        item.get("quality_gate_passed") is True
+        and item.get("audio_verified") is True
+        and item.get("captions_added") is True
+        and item.get("video_percentage", 0) >= minimum_ratio
+    ):
+        raise RuntimeError("Refusing upload: V10 quality gate failed")
 
     topic = clean_text(
         item.get("topic", "")
@@ -551,6 +570,7 @@ for metadata in sorted(
     ).execute(num_retries=0)
 
     video_id = result["id"]
+    actual_privacy = result.get("status", {}).get("privacyStatus", "unknown")
 
     history[digest] = {
         "video_id": video_id,
@@ -559,7 +579,9 @@ for metadata in sorted(
         "long_title": item.get("title", ""),
         "short_title": item.get("short_title", ""),
         "sources": sources,
-        "privacy": PRIVACY,
+        "privacy": actual_privacy,
+        "requested_privacy": PRIVACY,
+        "published": actual_privacy == "public",
         "mode": MODE,
         "published_at": datetime.now(
             timezone.utc
@@ -567,6 +589,12 @@ for metadata in sorted(
     }
 
     save_history()
+
+    if actual_privacy != PRIVACY:
+        raise RuntimeError(
+            f"YouTube saved video {video_id} with privacy {actual_privacy}, "
+            f"not requested {PRIVACY}. Check YouTube API restrictions."
+        )
 
     thumbnail = (
         FOLDER / f"thumbnail_{index}.jpg"
@@ -591,7 +619,7 @@ for metadata in sorted(
                 type(error).__name__
             )
 
-    print("SUCCESS: YouTube upload")
+    print("SUCCESS: YouTube upload; privacy:", actual_privacy)
     print("Video ID:", video_id)
 
     print(
@@ -609,3 +637,4 @@ else:
         "No eligible video uploaded. "
         "Check duplicate and description logs."
     )
+

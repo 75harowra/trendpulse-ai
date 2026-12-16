@@ -127,7 +127,8 @@ used_urls = set()
 
 for filename in (
     "upload_history.json",
-    "production_history.json"
+    "production_history.json",
+    "youtube_titles.json"
 ):
 
     for entry in load(filename).values():
@@ -217,6 +218,9 @@ def get_jobs():
 
         if BLOCKED.search(MANUAL_TOPIC):
             raise RuntimeError("Excluded manual topic")
+
+        if os.getenv("AUTO_PUBLISH") == "true" and duplicate(MANUAL_TOPIC):
+            raise RuntimeError("Manual publish topic already exists in history")
 
         return [(MANUAL_TOPIC, [])]
 
@@ -433,7 +437,7 @@ def validate(item, topic, articles):
         item.get("title") or topic, 65
     )
 
-    if not MANUAL_TOPIC and duplicate(title):
+    if (not MANUAL_TOPIC or os.getenv("AUTO_PUBLISH") == "true") and duplicate(title):
         raise ValueError("Duplicate title")
 
     if BLOCKED.search(title):
@@ -702,3 +706,4 @@ def main():
 
 if __name__ == "__main__":
     main()
+
