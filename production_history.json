@@ -100,5 +100,20 @@
     "video_id": "9l9ppOUbMV0",
     "privacy": "public",
     "published_at": "2026-12-16T21:22:16.143741+00:00"
+  },
+  "production_6dba43eeba62c42357fd2841": {
+    "topic": "How quantum computers process information",
+    "title": "How Quantum Computers Process Information",
+    "long_title": "",
+    "short_title": "How Quantum Computers Process Information",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-16T21:40:45.682252+00:00",
+    "video_id": "f5N4vUY_Is0",
+    "privacy": "public",
+    "published_at": "2026-12-16T21:40:48.952247+00:00"
   }
 }
