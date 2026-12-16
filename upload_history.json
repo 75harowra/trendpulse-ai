@@ -596,5 +596,18 @@
     "status": "produced_not_published",
     "published": false,
     "generated_at": "2026-12-14T04:24:01.727316+00:00"
+  },
+  "2406738311b8c9e187a0fd8c4ee09a31d8a8cc7c11e95f364954be02541e3068": {
+    "video_id": "tx7kqsCSm48",
+    "title": "How Computer Processors Stay Cool #Shorts",
+    "topic": "How computer processors stay cool",
+    "long_title": "How Computer Processors Stay Cool",
+    "short_title": "How Computer Processors Stay Cool",
+    "sources": [],
+    "privacy": "public",
+    "requested_privacy": "public",
+    "published": true,
+    "mode": "short",
+    "published_at": "2026-12-16T21:08:55.419948+00:00"
   }
 }
