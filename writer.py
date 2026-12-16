@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from difflib import SequenceMatcher
 from groq import Groq
 
-VERSION = "10.1 Smart Content - Script Precision"
+VERSION = "11.0 Nature and Space - Rotating Topics"
 
 MODE = os.getenv("UPLOAD_MODE", "short").strip()
 MANUAL_TOPIC = os.getenv("VIDEO_TOPIC", "").strip()
@@ -40,48 +40,66 @@ BLOCKED = re.compile(
     re.I
 )
 
-TOPICS = [
-    "How AI chips perform parallel calculations",
-    "How semiconductor chips are manufactured",
-    "How neural processing units work",
-    "How GPU memory works",
-    "How computer processors stay cool",
-    "How extreme ultraviolet lithography works",
-    "How quantum computers process information",
-    "How industrial robots detect objects",
-    "How robotic arms achieve precision",
-    "How autonomous robots navigate factories",
-    "How fiber optic cables transmit data",
-    "How SSD memory stores information",
-    "How data centers cool their servers",
-    "How optical computer chips work",
-    "How silicon wafers are manufactured",
-    "How computer transistors switch signals",
-    "How artificial intelligence recognizes images",
-    "How 3D metal printing works",
-    "How industrial laser cutting works",
-    "How CNC machines achieve precision",
-    "How lidar sensors measure distance",
-    "How electric motors create motion",
-    "How lithium batteries are recycled",
-    "How tunnel boring machines work",
-    "How jet engines produce thrust",
-    "How satellites remain in orbit",
-    "How solar panels generate electricity",
-    "How hydraulic systems work",
-    "How OLED screens produce colors",
-    "How heat pumps warm buildings",
-    "How robotic exoskeletons work",
-    "How hydrogen fuel cells work",
-    "How spacecraft heat shields work",
-    "How wind turbines generate electricity",
-    "How underwater internet cables work",
-    "How thermal imaging cameras work",
-    "How magnetic levitation trains work",
-    "How electric transformers work",
-    "How particle accelerators work",
-    "How digital cameras capture light"
-]
+CATEGORIES = {
+    "Space": [
+        "Why the Moon is covered in craters",
+        "What makes Saturn's rings so remarkable",
+        "How stars are born in nebulae",
+        "Why Mars has enormous dust storms",
+        "How black holes bend light",
+        "Why Jupiter has a giant red storm",
+        "How comets develop glowing tails",
+        "What causes a lunar eclipse",
+        "How the northern lights form",
+        "Why Earth has seasons",
+        "How galaxies collide",
+        "What happens when massive stars explode"
+    ],
+    "Oceans": [
+        "How coral reefs support marine life",
+        "Why ocean waves break near the shore",
+        "How jellyfish survive without a brain",
+        "How humpback whales communicate",
+        "Why ocean tides rise and fall",
+        "How sea turtles navigate across oceans",
+        "How kelp forests shelter marine animals",
+        "Why some deep sea animals glow",
+        "How octopuses camouflage themselves",
+        "How sharks sense their surroundings",
+        "How dolphins use echolocation",
+        "How ocean currents distribute heat"
+    ],
+    "Forests": [
+        "How tropical rainforests recycle water",
+        "Why redwood trees grow so tall",
+        "How fungi help forest ecosystems",
+        "How forest canopies create their own habitats",
+        "Why deciduous trees change color in autumn",
+        "How mangrove forests protect coastlines",
+        "How woodpeckers find insects inside trees",
+        "How seeds travel through forests",
+        "How forest streams sustain wildlife",
+        "How boreal forests survive harsh winters",
+        "How old fallen trees nourish forest life",
+        "How leafcutter ants cultivate fungi"
+    ],
+    "Deserts": [
+        "How wind shapes sand dunes",
+        "How camels survive desert heat",
+        "Why desert nights can become cold",
+        "How cacti store water",
+        "How desert foxes stay cool",
+        "How desert flash floods reshape landscapes",
+        "Why salt flats form in deserts",
+        "How fog sustains life in the Namib Desert",
+        "How sandstorms form",
+        "How desert reptiles regulate body temperature",
+        "How desert wildflowers bloom after rain",
+        "How desert rock arches form"
+    ]
+}
+
+TOPICS = [topic for items in CATEGORIES.values() for topic in items]
 
 
 def load(name):
@@ -117,6 +135,7 @@ def norm(text):
     for old, new in replacements.items():
         text = text.replace(old, new)
 
+    text = re.sub(r"#shorts\b", "", text)
     return re.sub(
         r"[^a-z0-9]+", " ", text
     ).strip()
@@ -141,7 +160,7 @@ for filename in (
 
         # Keep automatic production from repeating
         # unpublished videos already generated.
-        # Manual retries are handled separately.
+        # Both automatic and manual production reject known topics.
 
         for field in (
             "topic", "title",
@@ -212,25 +231,39 @@ def strings(value):
     ))
 
 
+def category_for(topic):
+    for category, items in CATEGORIES.items():
+        if topic in items:
+            return category
+    raise RuntimeError("Topic outside documentary catalog")
+
+
 def get_jobs():
-
     if MANUAL_TOPIC:
+        matches = [topic for topic in TOPICS if norm(topic) == norm(MANUAL_TOPIC)]
+        if not matches:
+            raise RuntimeError("Choose an exact topic from the approved documentary catalog, or leave topic blank")
+        topic = matches[0]
+        if duplicate(topic):
+            raise RuntimeError("Topic already exists in production or upload history")
+        return [(topic, [])]
 
-        if BLOCKED.search(MANUAL_TOPIC):
-            raise RuntimeError("Excluded manual topic")
-
-        if os.getenv("AUTO_PUBLISH") == "true" and duplicate(MANUAL_TOPIC):
-            raise RuntimeError("Manual publish topic already exists in history")
-
-        return [(MANUAL_TOPIC, [])]
-
-    jobs = [
-        (topic, [])
-        for topic in TOPICS
-        if not duplicate(topic)
+    # All four lists contain equally many distinct subjects. Prioritize
+    # the least-used category and interleave fallback topics across categories.
+    remaining = {
+        category: [topic for topic in items if not duplicate(topic)]
+        for category, items in CATEGORIES.items()
+    }
+    order = sorted(CATEGORIES, key=lambda category: (
+        len(CATEGORIES[category]) - len(remaining[category]),
+        list(CATEGORIES).index(category)
+    ))
+    return [
+        (remaining[category][index], [])
+        for index in range(max(map(len, remaining.values()), default=0))
+        for category in order
+        if index < len(remaining[category])
     ]
-
-    return jobs
 
 
 SCHEMA = {
@@ -274,7 +307,10 @@ documentary for TrendPulse Global.
 
 Language: natural American English.
 Topic: {topic}
+Category: {category_for(topic)}
 Mode: {MODE}
+Stay strictly within this subject and category: space, oceans, forests or deserts.
+Do not pivot to electronics, robots, factories or unrelated technology.
 
 Return exactly {SCENE_COUNT} scenes.
 Total narration: {target}.
@@ -300,7 +336,7 @@ STORY STRUCTURE:
 Hook.
 Scientific mechanism.
 Visual demonstration.
-Practical application.
+Natural processes, behaviors or environmental significance.
 Memorable conclusion.
 
 VISUAL RULES:
@@ -310,7 +346,9 @@ Provide 2 or 3 specific stock footage
 search queries per scene.
 Prefer simple searchable phrases
 of 2 to 5 words.
-Avoid generic technology backgrounds.
+Avoid generic background footage and unrelated technology.
+Use concrete natural subjects, habitats and observable phenomena.
+For inaccessible astronomical or deep-sea events, use clearly identified scientific visualizations rather than claiming they are authentic camera footage.
 Do not repeat the same visual concept.
 Do not invent footage.
 
@@ -458,7 +496,7 @@ def validate(item, topic, articles):
         item.get("title") or topic, 65
     )
 
-    if (not MANUAL_TOPIC or os.getenv("AUTO_PUBLISH") == "true") and duplicate(title):
+    if duplicate(title):
         raise ValueError("Duplicate title")
 
     if BLOCKED.search(title):
@@ -492,7 +530,7 @@ def validate(item, topic, articles):
 
         hashtags = [
             "#Science",
-            "#Technology",
+            "#" + category_for(topic),
             "#TrendPulseGlobal"
         ]
 
@@ -504,6 +542,7 @@ def validate(item, topic, articles):
 
     return {
         "topic": topic,
+        "category": category_for(topic),
         "topic_id": hashlib.sha256(
             norm(topic).encode()
         ).hexdigest()[:20],
