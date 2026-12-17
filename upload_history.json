@@ -739,5 +739,18 @@
     "published": true,
     "mode": "short",
     "published_at": "2026-12-17T22:16:58.901199+00:00"
+  },
+  "d0e42a38fbc5ae2cf3befb6de91fb3a9c5e04fff1e55022d65399f2fd4797f19": {
+    "video_id": "Gtj01fsXEPU",
+    "title": "How Forest Canopies Create Their Own Habitats",
+    "topic": "How forest canopies create their own habitats",
+    "long_title": "How Forest Canopies Create Their Own Habitats",
+    "short_title": "",
+    "sources": [],
+    "privacy": "public",
+    "requested_privacy": "public",
+    "published": true,
+    "mode": "long",
+    "published_at": "2026-12-17T22:36:32.606555+00:00"
   }
 }
