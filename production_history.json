@@ -220,5 +220,17 @@
     "video_id": "Sfqwbpm-Kvc",
     "privacy": "public",
     "published_at": "2026-12-17T06:41:35.759024+00:00"
+  },
+  "production_e4717b37c63561686b3f328b": {
+    "topic": "How camels survive desert heat",
+    "title": "Desert Survival: How Camels Beat the Heat",
+    "long_title": "",
+    "short_title": "Desert Survival: How Camels Beat the Heat",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-17T08:03:25.079827+00:00"
   }
 }
