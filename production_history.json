@@ -268,5 +268,20 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-17T16:34:23.410169+00:00"
+  },
+  "production_a18741f0c43855d2a75188a2": {
+    "topic": "Why desert nights can become cold",
+    "title": "Why Desert Nights Turn Icy Cold",
+    "long_title": "",
+    "short_title": "Why Desert Nights Turn Icy Cold",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-17T22:16:56.222804+00:00",
+    "video_id": "LMeHLVtJww4",
+    "privacy": "public",
+    "published_at": "2026-12-17T22:16:58.901199+00:00"
   }
 }
