@@ -205,5 +205,20 @@
     "video_id": "LrAcVxZUjkk",
     "privacy": "public",
     "published_at": "2026-12-17T05:48:52.115355+00:00"
+  },
+  "production_8a5342c7598beaa16aa69c15": {
+    "topic": "Why redwood trees grow so tall",
+    "title": "Why Redwood Trees Grow So Tall",
+    "long_title": "",
+    "short_title": "Why Redwood Trees Grow So Tall",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-17T06:41:33.570751+00:00",
+    "video_id": "Sfqwbpm-Kvc",
+    "privacy": "public",
+    "published_at": "2026-12-17T06:41:35.759024+00:00"
   }
 }
