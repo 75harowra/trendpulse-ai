@@ -190,5 +190,20 @@
     "video_id": "S4gAyr3VdKg",
     "privacy": "public",
     "published_at": "2026-12-17T05:19:57.162381+00:00"
+  },
+  "production_c53684c2c8adcebda7d900dc": {
+    "topic": "Why ocean waves break near the shore",
+    "title": "Why Ocean Waves Break Near the Shore",
+    "long_title": "",
+    "short_title": "Why Ocean Waves Break Near the Shore",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-17T05:48:49.668682+00:00",
+    "video_id": "LrAcVxZUjkk",
+    "privacy": "public",
+    "published_at": "2026-12-17T05:48:52.115355+00:00"
   }
 }
