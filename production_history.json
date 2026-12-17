@@ -298,5 +298,20 @@
     "video_id": "Gtj01fsXEPU",
     "privacy": "public",
     "published_at": "2026-12-17T22:36:32.606555+00:00"
+  },
+  "production_b9f01d14bf89ced2e1806fc9": {
+    "topic": "Why Mars has enormous dust storms",
+    "title": "Why Mars Endures Enormous Dust Storms",
+    "long_title": "",
+    "short_title": "Why Mars Endures Enormous Dust Storms",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-17T22:50:46.268896+00:00",
+    "video_id": "XHNMLMzqV5U",
+    "privacy": "public",
+    "published_at": "2026-12-17T22:50:48.788428+00:00"
   }
 }
