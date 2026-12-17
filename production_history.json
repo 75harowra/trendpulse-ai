@@ -232,5 +232,17 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-17T08:03:25.079827+00:00"
+  },
+  "production_a724d437966fa654ac446e24": {
+    "topic": "How stars are born in nebulae",
+    "title": "How Stars Are Born: From Nebulae to Shining Suns",
+    "long_title": "",
+    "short_title": "How Stars Are Born: From Nebulae to Shining Suns",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-17T10:36:31.540571+00:00"
   }
 }
