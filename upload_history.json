@@ -674,5 +674,18 @@
     "published": true,
     "mode": "short",
     "published_at": "2026-12-16T22:34:13.459281+00:00"
+  },
+  "f686be5665dea5c82a6fca196372f97bb0ae9f72a958e1557a10b6530608aae2": {
+    "video_id": "jSALU0iSkA4",
+    "title": "How Wind Shapes Sand Dunes Across Deserts",
+    "topic": "How wind shapes sand dunes",
+    "long_title": "How Wind Shapes Sand Dunes Across Deserts",
+    "short_title": "",
+    "sources": [],
+    "privacy": "public",
+    "requested_privacy": "public",
+    "published": true,
+    "mode": "long",
+    "published_at": "2026-12-17T04:57:19.135623+00:00"
   }
 }
