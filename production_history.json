@@ -256,5 +256,17 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-17T13:12:05.813217+00:00"
+  },
+  "production_f18dbf571df3d83222d77bc5": {
+    "topic": "How fungi help forest ecosystems",
+    "title": "Fungal Networks: The Hidden Lifelines of Forests",
+    "long_title": "",
+    "short_title": "Fungal Networks: The Hidden Lifelines of Forests",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-17T16:34:23.410169+00:00"
   }
 }
