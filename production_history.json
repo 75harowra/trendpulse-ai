@@ -244,5 +244,17 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-17T10:36:31.540571+00:00"
+  },
+  "production_8425550814ee09ea860e4907": {
+    "topic": "How jellyfish survive without a brain",
+    "title": "How Jellyfish Thrive Without a Brain",
+    "long_title": "",
+    "short_title": "How Jellyfish Thrive Without a Brain",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-17T13:12:05.813217+00:00"
   }
 }
