@@ -370,5 +370,20 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-18T07:07:04.224111+00:00"
+  },
+  "production_ba1a2059949f35b039d31875": {
+    "topic": "How leaf litter becomes forest soil",
+    "title": "How Leaf Litter Becomes Forest Soil: The Hidden Cycle",
+    "long_title": "How Leaf Litter Becomes Forest Soil: The Hidden Cycle",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-18T07:33:18.342048+00:00",
+    "video_id": "pG4wZepQOz4",
+    "privacy": "public",
+    "published_at": "2026-12-18T07:33:21.654250+00:00"
   }
 }
