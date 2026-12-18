@@ -328,5 +328,20 @@
     "video_id": "PVwceFdA7jk",
     "privacy": "public",
     "published_at": "2026-12-18T00:14:44.591373+00:00"
+  },
+  "production_73b2f564eb1f9082362488e5": {
+    "topic": "How kelp forests shelter marine animals",
+    "title": "How Kelp Forests Shelter Marine Animals",
+    "long_title": "",
+    "short_title": "How Kelp Forests Shelter Marine Animals",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-18T05:01:25.019108+00:00",
+    "video_id": "ClbL8s2iKO4",
+    "privacy": "public",
+    "published_at": "2026-12-18T05:01:27.802126+00:00"
   }
 }
