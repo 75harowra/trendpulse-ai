@@ -442,5 +442,17 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-18T12:28:12.279299+00:00"
+  },
+  "production_fbfab02c0108898d1bf64d50": {
+    "topic": "How squirrels help trees spread their seeds",
+    "title": "How Squirrels Help Trees Spread Their Seeds",
+    "long_title": "How Squirrels Help Trees Spread Their Seeds",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-18T16:10:46.151089+00:00"
   }
 }
