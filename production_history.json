@@ -358,5 +358,17 @@
     "video_id": "zh4BxAA_roQ",
     "privacy": "public",
     "published_at": "2026-12-18T05:14:09.527965+00:00"
+  },
+  "production_fab27fcfec6cf919b11fa628": {
+    "topic": "How boreal forests survive harsh winters",
+    "title": "How Boreal Forests Survive Harsh Winters",
+    "long_title": "",
+    "short_title": "How Boreal Forests Survive Harsh Winters",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-18T07:07:04.224111+00:00"
   }
 }
