@@ -10,7 +10,7 @@ from datetime import datetime, timezone
 from difflib import SequenceMatcher
 from groq import Groq
 
-VERSION = "11.0 Nature and Space - Rotating Topics"
+VERSION = "11.1 Nature and Space - Permanent Subject Guard"
 
 MODE = os.getenv("UPLOAD_MODE", "short").strip()
 MANUAL_TOPIC = os.getenv("VIDEO_TOPIC", "").strip()
@@ -40,64 +40,98 @@ BLOCKED = re.compile(
     re.I
 )
 
-CATEGORIES = {
+CATALOG = {
     "Space": [
-        "Why the Moon is covered in craters",
-        "What makes Saturn's rings so remarkable",
-        "How stars are born in nebulae",
-        "Why Mars has enormous dust storms",
-        "How black holes bend light",
-        "Why Jupiter has a giant red storm",
-        "How comets develop glowing tails",
-        "What causes a lunar eclipse",
-        "How the northern lights form",
-        "Why Earth has seasons",
-        "How galaxies collide",
-        "What happens when massive stars explode"
+        ("moon-craters", "Why the Moon is covered in craters", "moon.*crater|crater.*moon|lunar crater"),
+        ("saturn-rings", "What makes Saturn's rings so remarkable", "saturn.*ring|ring.*saturn"),
+        ("star-birth", "How stars are born in nebulae", "star.*born|birth of star|star formation|stellar nursery|nebula"),
+        ("mars-storms", "Why Mars has enormous dust storms", "mars.*dust|dust.*mars|martian.*storm"),
+        ("black-holes", "How black holes bend light", "black hole|event horizon"),
+        ("jupiter-storm", "Why Jupiter has a giant red storm", "jupiter.*storm|great red spot"),
+        ("comets", "How comets develop glowing tails", "comet"),
+        ("lunar-eclipse", "What causes a lunar eclipse", "lunar eclipse|moon eclipse"),
+        ("auroras", "How the northern lights form", "northern light|southern light|aurora"),
+        ("seasons", "Why Earth has seasons", "earth.*season|season.*earth|axial tilt"),
+        ("galaxy-collisions", "How galaxies collide", "galax.*colli|galax.*merg"),
+        ("supernova", "What happens when massive stars explode", "supernova|star.*explod|stellar explosion"),
+        ("venus-clouds", "Why Venus is covered in thick clouds", "venus"),
+        ("titan-lakes", "Why Titan has lakes of liquid methane", "titan.*lake|methane lake"),
+        ("europa-ice", "What lies beneath Europa's icy surface", "europa"),
+        ("mercury-temperature", "Why Mercury has extreme temperature swings", "mercury.*temperature|mercury.*heat"),
+        ("neutron-stars", "Why neutron stars are so dense", "neutron star|pulsar"),
+        ("exoplanets", "How astronomers discover exoplanets", "exoplanet|extrasolar planet"),
+    ],
+    "Seas": [
+        ("coral-reefs", "How coral reefs support marine life", "coral reef|coral ecosystem"),
+        ("jellyfish", "How jellyfish survive without a brain", "jellyfish"),
+        ("kelp", "How kelp forests shelter marine animals", "kelp|underwater forest"),
+        ("octopus", "How octopuses camouflage themselves", "octopus|octopuses|octopi"),
+        ("sea-horses", "Why male seahorses carry their young", "seahorse|sea horse"),
+        ("sea-stars", "How sea stars regenerate their arms", "sea star|starfish"),
+        ("mussels", "How mussels attach to coastal rocks", "mussel"),
+        ("sea-urchins", "How sea urchins move along the seabed", "sea urchin"),
+        ("cuttlefish", "How cuttlefish change their skin color", "cuttlefish"),
+        ("manta-rays", "How manta rays feed on plankton", "manta ray"),
+        ("red-sea", "Why the Red Sea has high salinity", "red sea"),
+        ("mediterranean", "Why the Mediterranean Sea has unusual tides", "mediterranean"),
+        ("mangroves", "How mangroves protect coastlines", "mangrove"),
+        ("sea-grass", "How seagrass meadows shelter marine life", "seagrass|sea grass"),
+        ("hermit-crabs", "Why hermit crabs look for new shells", "hermit crab"),
+        ("nudibranchs", "Why nudibranchs have vivid colors", "nudibranch|sea slug"),
+        ("sea-anemones", "How sea anemones capture food", "sea anemone"),
+        ("salt-marsh", "How coastal salt marshes withstand flooding", "salt marsh"),
     ],
     "Oceans": [
-        "How coral reefs support marine life",
-        "Why ocean waves break near the shore",
-        "How jellyfish survive without a brain",
-        "How humpback whales communicate",
-        "Why ocean tides rise and fall",
-        "How sea turtles navigate across oceans",
-        "How kelp forests shelter marine animals",
-        "Why some deep sea animals glow",
-        "How octopuses camouflage themselves",
-        "How sharks sense their surroundings",
-        "How dolphins use echolocation",
-        "How ocean currents distribute heat"
-    ],
-    "Forests": [
-        "How tropical rainforests recycle water",
-        "Why redwood trees grow so tall",
-        "How fungi help forest ecosystems",
-        "How forest canopies create their own habitats",
-        "Why deciduous trees change color in autumn",
-        "How mangrove forests protect coastlines",
-        "How woodpeckers find insects inside trees",
-        "How seeds travel through forests",
-        "How forest streams sustain wildlife",
-        "How boreal forests survive harsh winters",
-        "How old fallen trees nourish forest life",
-        "How leafcutter ants cultivate fungi"
+        ("ocean-waves", "Why ocean waves break near the shore", "ocean wave|wave.*break|surf zone"),
+        ("humpback-whales", "How humpback whales communicate", "humpback|whale song"),
+        ("ocean-tides", "Why ocean tides rise and fall", "ocean tide|tidal range|tides rise"),
+        ("sea-turtles", "How sea turtles navigate across oceans", "sea turtle|marine turtle"),
+        ("bioluminescence", "Why some deep sea animals glow", "bioluminescen|deep sea.*glow|glowing.*deep sea"),
+        ("sharks", "How sharks sense their surroundings", "shark"),
+        ("dolphins", "How dolphins use echolocation", "dolphin"),
+        ("ocean-currents", "How ocean currents distribute heat", "ocean current|thermohaline|gulf stream"),
+        ("hydrothermal-vents", "How life survives around deep ocean hydrothermal vents", "hydrothermal vent|black smoker"),
+        ("ocean-trenches", "How ocean trenches form", "ocean trench|mariana trench"),
+        ("ocean-acidification", "Why ocean water becomes more acidic", "ocean acidification|ocean.*acidic"),
+        ("sperm-whales", "How sperm whales dive so deep", "sperm whale"),
+        ("giant-squid", "How giant squid survive in darkness", "giant squid|colossal squid"),
+        ("ocean-pressure", "Why pressure increases in the deep ocean", "ocean.*pressure|pressure.*ocean|deep sea.*pressure|water pressure"),
+        ("underwater-volcanoes", "How underwater volcanoes build new islands", "underwater volcano|submarine volcano"),
+        ("ocean-upwelling", "How upwelling brings nutrients to the ocean surface", "upwelling"),
+        ("anglerfish", "How deep sea anglerfish lure their prey", "anglerfish|angler fish"),
+        ("ocean-gyres", "How floating debris collects in ocean gyres", "ocean gyre|garbage patch"),
     ],
     "Deserts": [
-        "How wind shapes sand dunes",
-        "How camels survive desert heat",
-        "Why desert nights can become cold",
-        "How cacti store water",
-        "How desert foxes stay cool",
-        "How desert flash floods reshape landscapes",
-        "Why salt flats form in deserts",
-        "How fog sustains life in the Namib Desert",
-        "How sandstorms form",
-        "How desert reptiles regulate body temperature",
-        "How desert wildflowers bloom after rain",
-        "How desert rock arches form"
-    ]
+        ("sand-dunes", "How wind shapes sand dunes", "sand dune|dune formation"),
+        ("camels", "How camels survive desert heat", "camel"),
+        ("desert-nights", "Why desert nights can become cold", "desert night|desert.*cold at night"),
+        ("cacti", "How cacti store water", "cacti|cactus"),
+        ("desert-foxes", "How desert foxes stay cool", "desert fox|fennec"),
+        ("flash-floods", "How desert flash floods reshape landscapes", "flash flood"),
+        ("salt-flats", "Why salt flats form in deserts", "salt flat|salt pan"),
+        ("namib-fog", "How fog sustains life in the Namib Desert", "namib.*fog|fog.*namib"),
+        ("sandstorms", "How sandstorms form", "sandstorm|sand storm|haboob"),
+        ("desert-reptiles", "How desert reptiles regulate body temperature", "desert reptile|desert lizard|desert snake"),
+        ("desert-wildflowers", "How desert wildflowers bloom after rain", "desert wildflower|desert bloom|superbloom"),
+        ("rock-arches", "How desert rock arches form", "rock arch|sandstone arch"),
+        ("oases", "How desert oases form", "oasis|oases"),
+        ("desert-scorpions", "How desert scorpions survive with little water", "scorpion"),
+        ("desert-beetles", "How desert beetles collect water", "desert beetle|fog basking beetle"),
+        ("desert-pavement", "How desert pavement forms", "desert pavement"),
+        ("desert-mirages", "How desert mirages appear", "mirage"),
+        ("desert-rodents", "How kangaroo rats survive without drinking water", "kangaroo rat"),
+    ],
 }
+
+CATEGORIES = {category: [row[1] for row in rows] for category, rows in CATALOG.items()}
+SUBJECTS = [(subject, topic, re.compile(r'\b(?:' + pattern + r')\w*\b', re.I))
+            for rows in CATALOG.values() for subject, topic, pattern in rows]
+SUBJECT_BY_TOPIC = {topic: subject for subject, topic, _ in SUBJECTS}
+
+
+def subject_ids(text):
+    value = norm(text)
+    return {subject for subject, _, pattern in SUBJECTS if pattern.search(value)}
 
 TOPICS = [topic for items in CATEGORIES.values() for topic in items]
 
@@ -142,6 +176,7 @@ def norm(text):
 
 
 seen = set()
+seen_subjects = set()
 used_urls = set()
 
 for filename in (
@@ -171,6 +206,10 @@ for filename in (
 
             if value:
                 seen.add(value)
+                seen_subjects.update(subject_ids(value))
+
+        if entry.get("topic") in SUBJECT_BY_TOPIC:
+            seen_subjects.add(SUBJECT_BY_TOPIC[entry["topic"]])
 
         sources = entry.get("sources", [])
 
@@ -187,6 +226,9 @@ def duplicate(text):
     key = norm(text)
 
     if not key:
+        return True
+
+    if subject_ids(key) & seen_subjects:
         return True
 
     stop = {
@@ -244,14 +286,15 @@ def get_jobs():
         if not matches:
             raise RuntimeError("Choose an exact topic from the approved documentary catalog, or leave topic blank")
         topic = matches[0]
-        if duplicate(topic):
+        if SUBJECT_BY_TOPIC[topic] in seen_subjects or duplicate(topic):
             raise RuntimeError("Topic already exists in production or upload history")
         return [(topic, [])]
 
     # All four lists contain equally many distinct subjects. Prioritize
     # the least-used category and interleave fallback topics across categories.
     remaining = {
-        category: [topic for topic in items if not duplicate(topic)]
+        category: [topic for topic in items
+                   if SUBJECT_BY_TOPIC[topic] not in seen_subjects and not duplicate(topic)]
         for category, items in CATEGORIES.items()
     }
     order = sorted(CATEGORIES, key=lambda category: (
@@ -309,8 +352,9 @@ Language: natural American English.
 Topic: {topic}
 Category: {category_for(topic)}
 Mode: {MODE}
-Stay strictly within this subject and category: space, oceans, forests or deserts.
-Do not pivot to electronics, robots, factories or unrelated technology.
+Stay strictly within this subject and category: space, seas, oceans or deserts.
+Do not pivot to forests, electronics, robots, factories or unrelated technology.
+The title must clearly name the selected subject; do not substitute another subject.
 
 Return exactly {SCENE_COUNT} scenes.
 Total narration: {target}.
@@ -496,8 +540,12 @@ def validate(item, topic, articles):
         item.get("title") or topic, 65
     )
 
-    if duplicate(title):
-        raise ValueError("Duplicate title")
+    subject = SUBJECT_BY_TOPIC[topic]
+    if subject not in subject_ids(title):
+        raise ValueError("Title must explicitly name the selected subject: " + topic)
+
+    if duplicate(title) or subject in seen_subjects:
+        raise ValueError("Duplicate subject or title")
 
     if BLOCKED.search(title):
         raise ValueError("Excluded title")
@@ -543,9 +591,7 @@ def validate(item, topic, articles):
     return {
         "topic": topic,
         "category": category_for(topic),
-        "topic_id": hashlib.sha256(
-            norm(topic).encode()
-        ).hexdigest()[:20],
+        "topic_id": SUBJECT_BY_TOPIC[topic],
         "title": title,
         "description": description,
         "hashtags": hashtags,
