@@ -313,5 +313,20 @@
     "video_id": "XHNMLMzqV5U",
     "privacy": "public",
     "published_at": "2026-12-17T22:50:48.788428+00:00"
+  },
+  "production_84ae3c33810477e737b331c4": {
+    "topic": "How humpback whales communicate",
+    "title": "How Humpback Whales Communicate Across the Ocean",
+    "long_title": "",
+    "short_title": "How Humpback Whales Communicate Across the Ocean",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-18T00:14:38.009033+00:00",
+    "video_id": "PVwceFdA7jk",
+    "privacy": "public",
+    "published_at": "2026-12-18T00:14:44.591373+00:00"
   }
 }
