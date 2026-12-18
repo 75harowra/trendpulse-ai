@@ -469,5 +469,20 @@
     "video_id": "Mrl220BP90A",
     "privacy": "public",
     "published_at": "2026-12-18T21:31:35.839613+00:00"
+  },
+  "production_20653a22477bbb16dc7f7a3e": {
+    "topic": "How ferns reproduce on the forest floor",
+    "title": "How Ferns Reproduce on the Forest Floor",
+    "long_title": "How Ferns Reproduce on the Forest Floor",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-18T22:04:51.039496+00:00",
+    "video_id": "a9G45YTKZJE",
+    "privacy": "public",
+    "published_at": "2026-12-18T22:04:56.078749+00:00"
   }
 }
