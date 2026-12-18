@@ -6,11 +6,12 @@ import time
 import hashlib
 
 from pathlib import Path
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from zoneinfo import ZoneInfo
 from difflib import SequenceMatcher
 from groq import Groq
 
-VERSION = "11.1 Nature and Space - Permanent Subject Guard"
+VERSION = "12.0 Four-Day Documentary Rotation"
 
 MODE = os.getenv("UPLOAD_MODE", "short").strip()
 MANUAL_TOPIC = os.getenv("VIDEO_TOPIC", "").strip()
@@ -101,27 +102,72 @@ CATALOG = {
         ("anglerfish", "How deep sea anglerfish lure their prey", "anglerfish|angler fish"),
         ("ocean-gyres", "How floating debris collects in ocean gyres", "ocean gyre|garbage patch"),
     ],
-    "Deserts": [
-        ("sand-dunes", "How wind shapes sand dunes", "sand dune|dune formation"),
-        ("camels", "How camels survive desert heat", "camel"),
-        ("desert-nights", "Why desert nights can become cold", "desert night|desert.*cold at night"),
-        ("cacti", "How cacti store water", "cacti|cactus"),
-        ("desert-foxes", "How desert foxes stay cool", "desert fox|fennec"),
-        ("flash-floods", "How desert flash floods reshape landscapes", "flash flood"),
-        ("salt-flats", "Why salt flats form in deserts", "salt flat|salt pan"),
-        ("namib-fog", "How fog sustains life in the Namib Desert", "namib.*fog|fog.*namib"),
-        ("sandstorms", "How sandstorms form", "sandstorm|sand storm|haboob"),
-        ("desert-reptiles", "How desert reptiles regulate body temperature", "desert reptile|desert lizard|desert snake"),
-        ("desert-wildflowers", "How desert wildflowers bloom after rain", "desert wildflower|desert bloom|superbloom"),
-        ("rock-arches", "How desert rock arches form", "rock arch|sandstone arch"),
-        ("oases", "How desert oases form", "oasis|oases"),
-        ("desert-scorpions", "How desert scorpions survive with little water", "scorpion"),
-        ("desert-beetles", "How desert beetles collect water", "desert beetle|fog basking beetle"),
-        ("desert-pavement", "How desert pavement forms", "desert pavement"),
-        ("desert-mirages", "How desert mirages appear", "mirage"),
-        ("desert-rodents", "How kangaroo rats survive without drinking water", "kangaroo rat"),
+    "Forests": [
+        ("forest-water", "How tropical rainforests recycle water", "rainforest.*water|water.*rainforest|rainforest.*rain"),
+        ("redwoods", "Why redwood trees grow so tall", "redwood|sequoia"),
+        ("forest-fungi", "How fungi help forest ecosystems", "forest.*fung|fung.*forest|mycorrhiz|fungal networks"),
+        ("forest-canopy", "How forest canopies create their own habitats", "forest.*canop|canop.*forest|rainforest canopy"),
+        ("forest-woodpeckers", "How woodpeckers excavate nesting cavities", "woodpecker"),
+        ("boreal-forest", "How boreal forests survive harsh winters", "boreal|taiga"),
+        ("forest-leaf-litter", "How leaf litter becomes forest soil", "leaf litter|forest soil"),
+        ("forest-epiphytes", "How epiphytes live on trees without soil", "epiphyte"),
+        ("forest-monkeys", "How gibbons move through rainforest trees", "gibbon"),
+        ("forest-bamboo", "How bamboo forests grow so quickly", "bamboo"),
+        ("forest-owls", "How owls hunt in dark forests", "owl"),
+        ("forest-beavers", "How beavers transform woodland streams", "beaver"),
+        ("forest-squirrels", "How squirrels help trees spread their seeds", "squirrel"),
+        ("forest-ants", "How leafcutter ants farm fungi", "leafcutter|leaf cutter"),
+        ("forest-fern", "How ferns reproduce on the forest floor", "fern"),
+        ("forest-moss", "How moss retains moisture in forests", "moss"),
+        ("forest-fire", "How some forests regenerate after wildfire", "forest.*fire|wildfire|fire.*forest"),
+        ("forest-deadwood", "How fallen trees become habitats for wildlife", "deadwood|fallen tree|decaying log"),
+        ("forest-sloth", "How sloths survive in rainforest trees", "sloth"),
+        ("forest-jaguar", "How jaguars hunt in tropical forests", "jaguar"),
+        ("forest-orangutan", "How orangutans build nests in trees", "orangutan"),
+        ("forest-hornbill", "How hornbills disperse seeds across forests", "hornbill"),
+        ("forest-maple", "Why maple leaves change color in autumn", "maple|autumn.*leav|leav.*autumn"),
+        ("forest-pine", "How pine cones protect their seeds", "pine cone|pinecone"),
+    ],
+    "Cars": [
+        ("bmw-ix3", "2027 BMW iX3 M60 electric SUV", "bmw.*ix3|ix3"),
+        ("honda-avancier", "Honda Avancier next-generation hybrid SUV", "avancier"),
+        ("toyota-highlander", "2027 Toyota Highlander electric SUV", "highlander"),
+        ("kia-telluride", "2027 Kia Telluride hybrid SUV", "telluride"),
+        ("toyota-chr", "2027 Toyota C-HR electric crossover", "toyota.*c hr|c hr"),
+        ("toyota-rav4", "2026 Toyota RAV4 hybrid and plug-in hybrid", "rav4|rav 4"),
+        ("renault-five", "2026 Renault 5 E-Tech electric update", "renault.*5|renault five"),
+        ("jeep-compass", "2026 Jeep Compass electric and hybrid SUV", "jeep.*compass|compass"),
+        ("toyota-bz", "2027 Toyota bZ electric SUV", "toyota.*bz|\\bbz\\b"),
+        ("fiat-panda", "2026 Fiat Grande Panda hybrid and electric", "grande panda"),
+        ("renault-clio", "2026 Renault Clio E-Tech full hybrid", "renault.*clio|clio"),
+        ("honda-prelude", "Honda Prelude e:HEV hybrid sports coupe", "prelude"),
     ],
 }
+
+# One shared calendar day for each category, in Romania's local time.
+ROTATION = ("Forests", "Seas and Oceans", "Space", "Cars")
+ROTATION_START = date(2026, 12, 18)
+CATALOG["Seas and Oceans"] = CATALOG.pop("Seas") + CATALOG.pop("Oceans")
+
+def daily_category(day=None):
+    day = day or datetime.now(ZoneInfo("Europe/Bucharest")).date()
+    return ROTATION[(day - ROTATION_START).days % len(ROTATION)]
+
+CAR_REFERENCES = {
+    "bmw-ix3": ("https://www.press.bmwgroup.com/romania/article/detail/T0461689RO/noul-bmw-ix3-m60-xdrive?showMedia=photo", "BMW announcement, 12 October 2026: all-electric Neue Klasse SUV, with a motor on each axle and adaptive M suspension. Orders were announced for late January 2027; do not imply it is already on sale."),
+    "honda-avancier": ("https://global.honda/en/newsroom/news/2026/4261120eng.html", "Honda world premiere, 20 November 2026: three-row SUV unveiled with a new platform and Honda's next-generation hybrid system. It was presented as a world premiere, not confirmed as already available."),
+    "toyota-highlander": ("https://pressroom.toyota.com/elevated-style-meets-modern-power-in-the-next-generation-2027-toyota-highlander/", "Toyota US newsroom: the next-generation Highlander is a battery-electric SUV, the fourth BEV in the US lineup. Toyota expected sales in late 2026 into early 2027; do not claim exact availability."),
+    "kia-telluride": ("https://www.kiamedia.com/us/en/media/pressreleases/24360/kia-america-announces-pricing-for-first-ever-2027-kia-telluride-hev", "Kia America, 26 February 2026: first Telluride hybrid, three-row SUV, 2.5-litre turbo hybrid paired with six-speed automatic, 329 combined horsepower; US EX FWD EPA estimate 35 mpg combined."),
+    "toyota-chr": ("https://pressroom.toyota.com/vehicle/2027-toyota-c-hr/", "Toyota US newsroom, 6 August 2026: battery-electric crossover with standard AWD and dual motors; 338 combined system horsepower. Supports both DC fast charging and Level 2 AC charging."),
+    "toyota-rav4": ("https://pressroom.toyota.com/the-next-adventure-begins-2026-rav4-arrives-this-winter/", "Toyota US newsroom: new-generation RAV4 is offered with hybrid or plug-in hybrid powertrains. Sixth-generation PHEV system debuted on the 2026 model."),
+    "renault-five": ("https://media.renault.com/the-renault-5-e-tech-electric-range-gains-fresh-appeal-with-greater-efficiency-range-and-versatility-right-from-entry-level-along-with-new-colours-and-features/?lang=fra", "Renault media, 25 August 2026: updated Renault 5 E-Tech electric range, offering an 80 kW DC charger as standard on the new Five trim in the announced market; do not generalize to all trims or markets."),
+    "jeep-compass": ("https://www.media.stellantis.com/em-en/jeep/press/new-jeep-compass-doubles-up-on-freedom-of-choice-orders-open-today-across-europe-for-the-new-4xe", "Jeep Europe, 23 June 2026: new Compass 4xe in this generation is fully electric AWD; Compass also offers plug-in hybrid and e-hybrid versions. Do not confuse this electric 4xe with previous PHEV models."),
+    "toyota-bz": ("https://pressroom.toyota.com/everyday-electric-confidence-returns-for-2027-with-toyota-bz/", "Toyota US newsroom, 4 August 2026: 2027 bZ is carried over from prior model year, FWD or AWD, NACS port for US charging. Manufacturer-estimated range up to 314 miles for XLE Plus FWD; actual range varies."),
+    "fiat-panda": ("https://www.media.stellantis.com/uk-en/press-kit/fiat/0178b543-271a-4187-bffd-cf44674f8c96", "FIAT UK press kit: Grande Panda available with fully electric 44 kWh battery and 83 kW motor or 48-volt hybrid 1.2-litre engine. UK WLTP combined electric range 199 miles; actual range varies."),
+    "renault-clio": ("https://media.renault.com/?p=544274", "Renault France media: new Clio is offered with a full-hybrid E-Tech powertrain; French orders opened October 2025 and first deliveries were expected in early 2026."),
+    "honda-prelude": ("https://global.honda/en/newsroom/news/2025/4250904eng-prelude.html", "Honda Global, 4 September 2025: new Prelude hybrid sports model equipped with an enhanced e:HEV system; Japanese sales opened 5 September 2025. Do not present it as a new announcement today."),
+}
+
 
 CATEGORIES = {category: [row[1] for row in rows] for category, rows in CATALOG.items()}
 SUBJECTS = [(subject, topic, re.compile(r'\b(?:' + pattern + r')\w*\b', re.I))
@@ -286,26 +332,18 @@ def get_jobs():
         if not matches:
             raise RuntimeError("Choose an exact topic from the approved documentary catalog, or leave topic blank")
         topic = matches[0]
+        if category_for(topic) != daily_category():
+            raise RuntimeError("Custom topic must belong to today\'s category: " + daily_category())
         if SUBJECT_BY_TOPIC[topic] in seen_subjects or duplicate(topic):
             raise RuntimeError("Topic already exists in production or upload history")
-        return [(topic, [])]
+        return [(topic, CAR_REFERENCES.get(SUBJECT_BY_TOPIC[topic], ()))]
 
-    # All four lists contain equally many distinct subjects. Prioritize
-    # the least-used category and interleave fallback topics across categories.
-    remaining = {
-        category: [topic for topic in items
-                   if SUBJECT_BY_TOPIC[topic] not in seen_subjects and not duplicate(topic)]
-        for category, items in CATEGORIES.items()
-    }
-    order = sorted(CATEGORIES, key=lambda category: (
-        len(CATEGORIES[category]) - len(remaining[category]),
-        list(CATEGORIES).index(category)
-    ))
+    category = daily_category()
+    print("Bucharest daily category:", category, flush=True)
     return [
-        (remaining[category][index], [])
-        for index in range(max(map(len, remaining.values()), default=0))
-        for category in order
-        if index < len(remaining[category])
+        (topic, CAR_REFERENCES.get(SUBJECT_BY_TOPIC[topic], ()))
+        for topic in CATEGORIES[category]
+        if SUBJECT_BY_TOPIC[topic] not in seen_subjects and not duplicate(topic)
     ]
 
 
@@ -344,6 +382,19 @@ def make_prompt(topic, articles):
         "Scene 1 must begin with a concrete sentence of 5-8 words."
     )
 
+    reference_rules = ""
+    if articles:
+        url, facts = articles
+        reference_rules = (
+            "Automotive reporting: use ONLY these verified manufacturer facts for model-specific claims. "
+            "Attribute estimates to the manufacturer, state market and model year when relevant, "
+            "distinguish announcements from actual sales, and omit unverified prices or specifications. "
+            "Do not call older announcements breaking news. "
+            "Generic electric/hybrid car footage is illustrative, never imply it shows the exact model. "
+            "Use searches for relevant charging, powertrain or driving visuals. "
+            f"Official source: {url}\nVerified facts: {facts}\n"
+        )
+
     return f"""
 Create an original professional science
 documentary for TrendPulse Global.
@@ -352,8 +403,9 @@ Language: natural American English.
 Topic: {topic}
 Category: {category_for(topic)}
 Mode: {MODE}
-Stay strictly within this subject and category: space, seas, oceans or deserts.
-Do not pivot to forests, electronics, robots, factories or unrelated technology.
+Stay strictly within this selected subject and its daily category.
+Do not switch categories or cover unrelated topics.
+{reference_rules}
 The title must clearly name the selected subject; do not substitute another subject.
 
 Return exactly {SCENE_COUNT} scenes.
@@ -557,6 +609,9 @@ def validate(item, topic, articles):
     if BLOCKED.search(description):
         raise ValueError("Excluded description")
 
+    if articles:
+        description += "\nIllustrative footage may not show the specific model. Specifications and availability vary by market."
+
     thumbnail = " ".join(
         re.findall(
             r"[A-Za-z0-9]+",
@@ -578,7 +633,7 @@ def validate(item, topic, articles):
 
         hashtags = [
             "#Science",
-            "#" + category_for(topic),
+            "#" + category_for(topic).replace(" ", ""),
             "#TrendPulseGlobal"
         ]
 
@@ -601,12 +656,12 @@ def validate(item, topic, articles):
         ),
         "visual_keywords": keywords,
         "opening_hook": hook,
-        "sources": [],
+        "sources": [articles[0]] if articles else [],
         "generated_at": TODAY,
         "review_required": True,
-        "content_type": "evergreen",
+        "content_type": "vehicle_profile" if articles else "evergreen",
         "source_verification":
-            "editorial_review_pending",
+            "manufacturer_reference_editorial_review_pending" if articles else "editorial_review_pending",
         "script": script if not SHORT else "",
         "short_script": script if SHORT else "",
         "scenes": cleaned if not SHORT else [],
@@ -646,7 +701,7 @@ def main():
     jobs = get_jobs()
 
     if not jobs:
-        raise RuntimeError("No unused topics")
+        raise RuntimeError("No unused topics in today\'s category: " + daily_category() + ". Update the catalog; do not repeat or switch categories.")
 
     print("TrendPulse Writer", VERSION)
     print("Mode:", MODE)
