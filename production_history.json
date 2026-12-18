@@ -415,5 +415,20 @@
     "video_id": "dpxX4VRVpoA",
     "privacy": "public",
     "published_at": "2026-12-18T09:04:58.115875+00:00"
+  },
+  "production_4307775583ecf2b57354b6c6": {
+    "topic": "How bamboo forests grow so quickly",
+    "title": "How Bamboo Forests Grow So Quickly",
+    "long_title": "",
+    "short_title": "How Bamboo Forests Grow So Quickly",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-18T10:26:55.256631+00:00",
+    "video_id": "Cv2ob7g--Fk",
+    "privacy": "public",
+    "published_at": "2026-12-18T10:26:57.227899+00:00"
   }
 }
