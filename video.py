@@ -12,7 +12,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-VERSION = "14.2 Nature and Space - Mobile Captions"
+VERSION = "14.3 Branded Documentary Thumbnails"
 KEY = os.getenv("PIXABAY_API_KEY", "").strip()
 MODE = os.getenv("UPLOAD_MODE", "long").strip()
 
@@ -637,39 +637,97 @@ def render_clip(path, target, frames):
 
 
 def thumbnail(item, path, folder, index):
+    # Use a clean source frame, never a captioned frame from the final film.
+    from PIL import Image, ImageDraw, ImageFont, ImageEnhance
+
     headline = str(
         item.get("thumbnail_text")
         or item.get("title")
-        or "DISCOVER THE SCIENCE"
+        or "DISCOVER THE WORLD"
     ).upper()
+    headline = " ".join(headline.split()[:5])[:48].strip()
+    if not headline:
+        headline = "DISCOVER THE WORLD"
 
-    headline = " ".join(headline.split()[:4])[:40]
-
-    textfile = folder / "thumbnail.txt"
-    textfile.write_text(headline, encoding="utf-8")
-
-    size = min(80, 1750 // max(1, len(headline)))
-
-    filt = (
-        "scale=1280:720:"
-        "force_original_aspect_ratio=increase,"
-        "crop=1280:720,"
-        "drawbox=x=0:y=470:w=iw:h=250:"
-        "color=black@0.65:t=fill,"
-        f"drawtext=fontfile={FONT}:"
-        f"textfile={textfile}:expansion=none:"
-        f"fontsize={size}:fontcolor=white:"
-        "borderw=2:x=(w-tw)/2:y=540"
+    frame = folder / "thumbnail_source.png"
+    filters = (
+        "scale=1280:720:force_original_aspect_ratio=increase,"
+        "crop=1280:720"
     )
+    args = ["-i", str(path)]
+    if path.suffix.lower() == ".mp4":
+        args += ["-ss", str(min(duration(path) * 0.35, 3.0))]
+    ff(args + ["-vf", filters, "-frames:v", "1",
+               "-update", "1", str(frame)])
 
-    ff([
-        "-i", str(path),
-        "-vf", filt,
-        "-frames:v", "1",
-        "-q:v", "2",
-        str(OUT / f"thumbnail_{index}.jpg")
-    ])
+    with Image.open(frame) as source:
+        photo = source.convert("RGB")
+    photo = ImageEnhance.Contrast(photo).enhance(1.08)
+    photo = ImageEnhance.Color(photo).enhance(1.10)
 
+    # A left-side gradient preserves the photograph instead of putting
+    # a large opaque banner over the subject.
+    gradient = Image.new("RGBA", (1280, 720))
+    shade = ImageDraw.Draw(gradient)
+    for x in range(1280):
+        opacity = int(225 * max(0.0, 1 - x / 1000) ** 1.4)
+        shade.line((x, 0, x, 720), fill=(4, 12, 23, opacity))
+    canvas = Image.alpha_composite(photo.convert("RGBA"), gradient)
+    draw = ImageDraw.Draw(canvas)
+
+    colors = {
+        "Forests": (114, 226, 151),
+        "Seas and Oceans": (90, 212, 255),
+        "Space": (177, 174, 255),
+        "Cars": (255, 197, 92),
+    }
+    accent = colors.get(item.get("category"), (255, 204, 100))
+
+    words = headline.split()
+    candidates = [words]
+    candidates += [
+        [" ".join(words[:i]), " ".join(words[i:])]
+        for i in range(1, len(words))
+    ]
+    candidates[0] = [" ".join(words)]
+
+    choice = None
+    for px in range(112, 43, -2):
+        font = ImageFont.truetype(FONT, px)
+        for lines in candidates:
+            widths = [draw.textlength(line, font=font) for line in lines]
+            if max(widths) > 745:
+                continue
+            score = (px, -abs(widths[0] - widths[-1]), -len(lines))
+            if choice is None or score > choice[0]:
+                choice = (score, font, lines)
+        if choice is not None:
+            break
+
+    if choice is None:
+        font = ImageFont.truetype(FONT, 44)
+        lines = [headline[:24], headline[24:]]
+    else:
+        _, font, lines = choice
+
+    brand_font = ImageFont.truetype(FONT, 24)
+    draw.text((64, 56), "TRENDPULSE GLOBAL", font=brand_font,
+              fill=(235, 243, 250, 255), stroke_width=1,
+              stroke_fill=(2, 8, 15, 255))
+    draw.rounded_rectangle((64, 103, 169, 110), radius=3, fill=accent)
+    height = int(font.size * 1.12)
+    y = (720 - height * len(lines)) // 2 + 20
+    for n, line in enumerate(lines):
+        draw.text((64, y + n * height), line, font=font,
+                  fill=accent if n == len(lines) - 1 else "white",
+                  stroke_width=3, stroke_fill=(5, 12, 19, 255))
+
+    target = OUT / f"thumbnail_{index}.jpg"
+    canvas.convert("RGB").save(target, "JPEG", quality=91, optimize=True)
+    if target.stat().st_size > 2_000_000:
+        canvas.convert("RGB").save(target, "JPEG", quality=78, optimize=True)
+    if target.stat().st_size > 2_000_000:
+        raise RuntimeError("Thumbnail exceeds YouTube size limit")
 
 def verify_final(path, expected):
     info = probe(path)
@@ -948,6 +1006,7 @@ def render(index, item):
         best = max(
             assets,
             key=lambda a: (
+                a[1].get("scene_id") == 1,
                 a[1]["kind"] == "video",
                 a[1]["relevance_score"]
             )
