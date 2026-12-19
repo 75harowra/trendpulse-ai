@@ -574,5 +574,20 @@
     "video_id": "LWlyISQL8BU",
     "privacy": "public",
     "published_at": "2026-12-19T10:50:27.241520+00:00"
+  },
+  "production_c1e326ca9c08d503fd8c663d": {
+    "topic": "How manta rays feed on plankton",
+    "title": "How Manta Rays Turn Ocean Currents into Plankton Meals",
+    "long_title": "",
+    "short_title": "How Manta Rays Turn Ocean Currents into Plankton Meals",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-19T13:24:04.259169+00:00",
+    "video_id": "xscQ8Tg-2zc",
+    "privacy": "public",
+    "published_at": "2026-12-19T13:24:06.874669+00:00"
   }
 }
