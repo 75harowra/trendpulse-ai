@@ -1,0 +1,440 @@
+name: TrendPulse Global - 7 Days of Weird Facts
+
+on:
+  schedule:
+    # Dec 20-26, 17:10 Europe/Bucharest (15:10 UTC). The script also checks the year.
+    - cron: '10 15 20-26 12 *'
+  workflow_dispatch:
+    inputs:
+      day:
+        description: Campaign day (auto chooses the next unused topic)
+        required: true
+        default: auto
+        type: choice
+        options:
+          - auto
+          - '1'
+          - '2'
+          - '3'
+          - '4'
+          - '5'
+          - '6'
+          - '7'
+      publish:
+        description: Publish a newly generated and verified video (manual dispatch only)
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: write
+
+concurrency:
+  group: trendpulse-production
+  cancel-in-progress: false
+
+jobs:
+  production:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+
+    env:
+      PYTHONUNBUFFERED: "1"
+      AUTO_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.publish == true }}
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Select unused daily fact
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REQUESTED_DAY: ${{ inputs.day }}
+        run: python daily_facts.py select
+
+      - name: Install dependencies
+        if: steps.plan.outputs.run == 'true'
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests edge-tts pillow google-api-python-client google-auth
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+
+      - name: Validate Python files
+        if: steps.plan.outputs.run == 'true'
+        run: |
+          python -m py_compile daily_facts.py
+          python daily_facts.py validate
+          python -m py_compile voice.py
+          python -m py_compile video.py
+          python -m py_compile upload.py
+
+      - name: Prepare production
+        if: steps.plan.outputs.run == 'true'
+        run: |
+          rm -rf audio subtitles videos
+          rm -f scripts.json youtube_titles.json
+
+          mkdir -p audio subtitles videos
+
+          if [ ! -f upload_history.json ]; then
+            echo '{}' > upload_history.json
+          fi
+
+      - name: Verify YouTube connection and check existing uploads
+        if: steps.plan.outputs.run == 'true' && env.AUTO_PUBLISH == 'true'
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CHANNEL_ID: ${{ vars.YOUTUBE_CHANNEL_ID }}
+          YOUTUBE_CHANNEL_TITLE: TrendPulse Global
+          UPLOAD_CHECK_ONLY: "1"
+        run: python upload.py
+
+      - name: Generate sourced daily fact script
+        if: steps.plan.outputs.run == 'true'
+        run: python daily_facts.py script
+
+      - name: Validate cinematic scenes
+        if: steps.plan.outputs.run == 'true'
+        run: |
+          python - <<'PY'
+          import json
+          import os
+
+          with open("scripts.json") as f:
+              data = json.load(f)
+
+          topics = data.get("selected_topics", [])
+
+          if not topics:
+              raise RuntimeError("No scripts generated")
+
+          mode = os.environ["UPLOAD_MODE"]
+          short = mode == "short"
+
+          key = "short_scenes" if short else "scenes"
+          expected = 6 if short else 12
+
+          for item in topics:
+              scenes = item.get(key, [])
+
+              if not isinstance(scenes, list):
+                  raise RuntimeError("Invalid scenes")
+
+              if len(scenes) != expected:
+                  raise RuntimeError("Incorrect scene count")
+
+              for scene in scenes:
+                  if not isinstance(scene, dict):
+                      raise RuntimeError("Invalid scene")
+
+                  if not scene.get("narration", "").strip():
+                      raise RuntimeError("Missing narration")
+
+                  if len(scene.get("search_queries", [])) < 2:
+                      raise RuntimeError("Missing visual queries")
+
+              script = " ".join(
+                  scene["narration"] for scene in scenes
+              )
+
+              count = len(script.split())
+
+              minimum = 65 if short else 300
+              maximum = 85 if short else 450
+
+              if not minimum <= count <= maximum:
+                  raise RuntimeError("Invalid word count")
+
+              print("Title:", item["title"])
+              print("Scenes:", len(scenes))
+              print("Words:", count)
+
+          print("SCRIPT QUALITY PASSED")
+          PY
+
+      - name: Generate cinematic voice
+        if: steps.plan.outputs.run == 'true'
+        run: python voice.py
+
+      - name: Normalize narration and captions to 40 seconds
+        if: steps.plan.outputs.run == 'true'
+        run: python daily_facts.py normalize
+
+      - name: Produce cinematic video
+        if: steps.plan.outputs.run == 'true'
+        env:
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+        run: python video.py
+
+      - name: Verify final production
+        if: steps.plan.outputs.run == 'true'
+        run: |
+          python - <<'PY'
+          import os
+          import json
+          import subprocess
+          from pathlib import Path
+
+          short = os.environ["UPLOAD_MODE"] == "short"
+          prefix = "short" if short else "video"
+
+          expected = (
+              (1080, 1920) if short else (1920, 1080)
+          )
+
+          minimum_ratio = 90 if short else 80
+
+          scripts = json.loads(
+              Path("scripts.json").read_text()
+          )
+
+          topics = scripts["selected_topics"]
+
+          for index, item in enumerate(topics, 1):
+
+              video = Path(f"videos/{prefix}_{index}.mp4")
+              details_file = Path(f"videos/details_{index}.json")
+
+              if not video.exists():
+                  raise RuntimeError("Missing video")
+
+              if not details_file.exists():
+                  raise RuntimeError("Missing quality report")
+
+              details = json.loads(details_file.read_text())
+
+              if not details.get("quality_gate_passed"):
+                  raise RuntimeError("Quality gate failed")
+
+              if not details.get("audio_verified"):
+                  raise RuntimeError("Audio verification failed")
+
+              if not details.get("captions_added"):
+                  raise RuntimeError("Missing captions")
+
+              if details.get("video_percentage", 0) < minimum_ratio:
+                  raise RuntimeError("Insufficient moving footage")
+
+              result = subprocess.check_output([
+                  "ffprobe",
+                  "-v", "error",
+                  "-show_streams",
+                  "-show_format",
+                  "-of", "json",
+                  str(video)
+              ])
+
+              data = json.loads(result)
+
+              streams = data.get("streams", [])
+
+              visual = next(
+                  (s for s in streams
+                   if s.get("codec_type") == "video"),
+                  None
+              )
+
+              audio = next(
+                  (s for s in streams
+                   if s.get("codec_type") == "audio"),
+                  None
+              )
+
+              if not visual or not audio:
+                  raise RuntimeError("Missing video or audio")
+
+              resolution = (
+                  visual["width"],
+                  visual["height"]
+              )
+
+              if resolution != expected:
+                  raise RuntimeError("Incorrect resolution")
+
+              duration = float(data["format"]["duration"])
+
+              if duration <= 0:
+                  raise RuntimeError("Invalid duration")
+
+              if short and duration > 60:
+                  raise RuntimeError("Short exceeds 60 seconds")
+
+              if short and not 39.5 <= duration <= 40.5:
+                  raise RuntimeError("Daily fact must be 40 seconds (+/- 0.5s)")
+
+              print("Verified:", video)
+              print("Resolution:", resolution)
+              print("Duration:", round(duration, 2))
+              print("Video ratio:", details["video_percentage"])
+
+          print("ALL QUALITY CHECKS PASSED")
+          PY
+
+      - name: Save production artifacts
+        if: steps.plan.outputs.run == 'true' && always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-fact-day-${{ steps.plan.outputs.day }}-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            scripts.json
+            audio/
+            subtitles/
+            videos/
+          retention-days: 7
+          if-no-files-found: warn
+
+      - name: Update production history
+        if: steps.plan.outputs.run == 'true'
+        id: record
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import hashlib
+          from pathlib import Path
+          from datetime import datetime, timezone
+
+          path = Path("production_history.json")
+
+          history = (
+              json.loads(path.read_text())
+              if path.exists()
+              else {}
+          )
+
+          if not isinstance(history, dict):
+              raise RuntimeError("Invalid production history")
+
+          data = json.loads(
+              Path("scripts.json").read_text()
+          )
+
+          mode = os.environ["UPLOAD_MODE"]
+
+          for item in data["selected_topics"]:
+
+              topic = item.get("topic") or item["title"]
+
+              key = "production_" + hashlib.sha256(
+                  (topic.lower().strip() + "|" + mode).encode()
+              ).hexdigest()[:24]
+
+              history[key] = {
+                  "topic": topic,
+                  "title": item["title"],
+                  "long_title": item["title"] if mode == "long" else "",
+                  "short_title": item.get("short_title", ""),
+                  "sources": item.get("sources", []),
+                  "mode": mode,
+                  "series_id": item["series_id"],
+                  "series_day": item["series_day"],
+                  "topic_id": item["topic_id"],
+                  "status": "produced_not_published",
+                  "published": False,
+                  "review_required": True,
+                  "generated_at": datetime.now(
+                      timezone.utc
+                  ).isoformat()
+              }
+
+          path.write_text(
+              json.dumps(
+                  history,
+                  indent=2,
+                  ensure_ascii=False
+              ),
+              encoding="utf-8"
+          )
+
+          print("Production history:", len(history))
+          PY
+
+      - name: Publish verified video to YouTube
+        id: publish
+        if: steps.plan.outputs.run == 'true' && env.AUTO_PUBLISH == 'true'
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CHANNEL_ID: ${{ vars.YOUTUBE_CHANNEL_ID }}
+          YOUTUBE_CHANNEL_TITLE: TrendPulse Global
+          YOUTUBE_PRIVACY: public
+        run: python upload.py
+
+      - name: Reconcile production and actual YouTube upload
+        if: steps.plan.outputs.run == 'true' && always() && !cancelled() && steps.record.outcome == 'success'
+        run: |
+          python - <<'PY'
+          import hashlib
+          import json
+          import os
+          from pathlib import Path
+
+          path = Path("production_history.json")
+          history = json.loads(path.read_text())
+          uploads = json.loads(Path("upload_history.json").read_text())
+          data = json.loads(Path("scripts.json").read_text())
+          mode = os.environ["UPLOAD_MODE"]
+          prefix = "short" if mode == "short" else "video"
+          for index, item in enumerate(data["selected_topics"], 1):
+              topic = item.get("topic") or item["title"]
+              key = "production_" + hashlib.sha256(
+                  (topic.lower().strip() + "|" + mode).encode()
+              ).hexdigest()[:24]
+              video = Path(f"videos/{prefix}_{index}.mp4")
+              with video.open("rb") as f:
+                  digest = hashlib.file_digest(f, "sha256").hexdigest()
+              uploaded = uploads.get(digest, {})
+              if uploaded.get("video_id"):
+                  privacy = uploaded.get("privacy", "unknown")
+                  history[key].update({
+                      "video_id": uploaded["video_id"],
+                      "privacy": privacy,
+                      "published": privacy == "public",
+                      "status": "published" if privacy == "public" else "uploaded_not_public",
+                      "published_at": uploaded.get("published_at")
+                  })
+          path.write_text(json.dumps(history, indent=2, ensure_ascii=False), encoding="utf-8")
+          PY
+
+      - name: Save history to GitHub
+        if: steps.plan.outputs.run == 'true' && always() && !cancelled() && steps.record.outcome == 'success'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add production_history.json upload_history.json
+
+          if git diff --cached --quiet; then
+            echo "No history changes"
+          else
+            git commit -m "Record TrendPulse daily fact"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+
+      - name: Production completed
+        if: steps.plan.outputs.run == 'true'
+        run: |
+          echo "================================"
+          echo "TRENDPULSE GLOBAL - ONE WEIRD FACT"
+          echo "PRODUCTION SUCCESSFUL"
+          echo "Download video from Artifacts"
+          if [ "$AUTO_PUBLISH" = "true" ]; then
+            echo "YouTube upload completed. See upload step for video ID."
+          else
+            echo "Preview only. Download the artifact and publish after review."
+          fi
+          echo "================================"
+
