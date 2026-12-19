@@ -484,5 +484,20 @@
     "video_id": "a9G45YTKZJE",
     "privacy": "public",
     "published_at": "2026-12-18T22:04:56.078749+00:00"
+  },
+  "production_24b0dd2c852012bac6a9f7db": {
+    "topic": "How octopuses camouflage themselves",
+    "title": "How Octopuses Camouflage Themselves",
+    "long_title": "",
+    "short_title": "How Octopuses Camouflage Themselves",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-19T07:20:21.306160+00:00",
+    "video_id": "OmdgOKAOe5Y",
+    "privacy": "public",
+    "published_at": "2026-12-19T07:20:24.057526+00:00"
   }
 }
