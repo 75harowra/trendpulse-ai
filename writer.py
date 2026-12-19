@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from difflib import SequenceMatcher
 from groq import Groq
 
-VERSION = "12.0 Four-Day Documentary Rotation"
+VERSION = "12.1 Storytelling and Audience Retention"
 
 MODE = os.getenv("UPLOAD_MODE", "short").strip()
 MANUAL_TOPIC = os.getenv("VIDEO_TOPIC", "").strip()
@@ -374,12 +374,18 @@ def make_prompt(topic, articles):
     )
 
     scene_budget = (
-        "Scene 1: 11-13 narration words; scenes 2-6: 12-13 words EACH. "
-        "Aim for 71-78 words total. Scene 1 must be two short sentences: "
-        "a concrete opening of 5-8 words, then a short explanatory sentence."
+        "Aim for 72-80 words total. Six scenes: "
+        "1: hook and specific mystery (11-14 words); "
+        "2: establish context (11-13); 3: reveal a first clue (11-13); "
+        "4: unexpected mechanism or contrast (11-13); "
+        "5: deliver the promised answer (11-13); "
+        "6: meaningful takeaway and one specific viewer question (12-16)."
         if SHORT else
-        "Aim for 360-396 words total, about 30-33 narration words per scene. "
-        "Scene 1 must begin with a concrete sentence of 5-8 words."
+        "Aim for 360-396 words total. Twelve scenes, about 30-33 words each. "
+        "Scenes 1-2: hook and central puzzle; 3-4: first clue and useful context; "
+        "5-6: mechanism and unexpected turn; 7-8: evidence and consequences; "
+        "9-10: deepen and resolve the main question; "
+        "11-12: memorable takeaway and one specific viewer question."
     )
 
     reference_rules = ""
@@ -415,25 +421,39 @@ Count only whitespace-separated words in narration, not titles or visuals.
 Before returning JSON, silently count each narration and the total.
 Rewrite any scene that is outside its target; do not omit a scene.
 
-OPENING RULES:
-Start immediately with a surprising,
-accurate scientific fact or question.
-The first narration sentence MUST contain 5-8 words and end with a period
-or question mark (absolute maximum 10 words).
-Never begin with "Did you know", "Imagine a world", "In this video",
-"Welcome", "Hello", "Hi everyone", or "Hey everyone".
-Example of a valid 6-word opening: "Light can carry information through glass."
-Write a new opening specific to this topic; do not copy the example.
-No introduction or channel greeting.
-Show the main physical subject immediately.
-Avoid vague dramatic statements.
+AUDIENCE RETENTION AND STORYTELLING:
+Write for a curious viewer, not a textbook. The voice should sound like
+a confident human documentary storyteller: vivid, conversational, precise.
+Use short sentences with strong verbs and familiar words. Vary rhythm.
+Explain jargon in everyday language. No list-like lecture or filler.
 
-STORY STRUCTURE:
-Hook.
-Scientific mechanism.
-Visual demonstration.
-Natural processes, behaviors or environmental significance.
-Memorable conclusion.
+1. Open within the first two seconds with a concrete surprising fact,
+   an intriguing paradox, or a specific question about this subject.
+   The first sentence must be 5-8 words (4-10 accepted), ending in a
+   period or question mark. Name or clearly establish the subject in
+   scene one. Follow with the specific puzzle the video will resolve.
+   Example for a different topic: "Male seahorses are the ones giving birth."
+   Do not copy this example unless that is the actual topic.
+   Never begin with "Did you know", "Imagine a world", "In this video",
+   "Welcome", "Hello", "Hi everyone", "Hey everyone", or "Have you ever wondered".
+2. Build curiosity with a real unanswered question, not a vague tease.
+   Give a meaningful clue early. Each scene must add a fresh fact, action,
+   contrast, explanation or consequence. Create natural links between scenes.
+   Use an unexpected turn or visual contrast midway when supported by facts.
+3. Answer the opening promise clearly before the final scene. Never delay
+   the whole answer artificially. Pay off the curiosity with a concrete
+   mechanism or explanation the viewer can remember.
+4. Finish with one short, topic-specific question that invites a genuine
+   opinion, prediction, or choice in the comments. The final narration
+   sentence MUST be this question, ending in a question mark.
+   A brief, natural invitation to subscribe may appear immediately before
+   the question if it fits the word budget; never repeat it.
+   Do not use generic "What do you think?" or "Did you enjoy the video?".
+   For cars, distinguish actual features and announced availability.
+
+No fake suspense, "wait until the end", "you won't believe", "shocking truth",
+false superlatives, exaggerated promises, or unsupported statistics.
+No greetings, repeated narration, or artificial cliffhangers.
 
 VISUAL RULES:
 Every scene must describe real,
@@ -454,8 +474,8 @@ Each scene must contain:
 - search_queries
 - overlay_text of 2 to 4 words
 
-Title maximum 65 characters.
-Thumbnail text 2 to 4 words.
+Title maximum 65 characters. Specific subject plus an intriguing verified fact, question, or contrast. Avoid boring generic titles where a more compelling accurate title is possible.
+Thumbnail text 2 to 4 words: punchy, readable, and complementary to the title. Do not copy the full title.
 Description concise and informative.
 Provide 3 to 5 relevant hashtags.
 
@@ -464,7 +484,7 @@ No unsupported scientific claims.
 No financial or political news.
 No military content.
 No misleading clickbait.
-No requests to like or subscribe.
+No repeated engagement requests; a single brief subscribe invitation is optional, as specified above.
 
 Use established scientific principles.
 Do not invent source URLs.
@@ -569,24 +589,37 @@ def validate(item, topic, articles):
 
     hook = cleaned[0]["narration"]
 
-    first_sentence = re.split(
-        r"[.!?]", hook
-    )[0]
-
-    if len(first_sentence.split()) > 10:
+    opening = re.match(r"^(.+?[.!?])(?:\s|$)", hook)
+    if not opening or not 4 <= len(opening.group(1).split()) <= 10:
         raise ValueError(
-            f"Opening sentence too long ({len(first_sentence.split())} words); "
-            "use a concrete 5-8-word first sentence ending in punctuation"
+            "Opening must begin with a concrete 4-10 word sentence "
+            "ending in punctuation"
         )
 
     if re.match(
-        r"^(welcome|hello|hi everyone|"
-        r"hey everyone|in this video|"
-        r"imagine a world|did you know)\b",
-        hook,
-        re.I
+        r"^(welcome|hello|hi everyone|hey everyone|in this video|"
+        r"imagine a world|did you know|have you ever wondered)\b",
+        hook, re.I
     ):
-        raise ValueError("Weak opening")
+        raise ValueError("Weak opening: start with a specific fact or question")
+
+    if re.search(
+        r"\b(wait until the end|you won't believe|you will not believe|"
+        r"shocking truth|you will never believe)\b",
+        script, re.I
+    ):
+        raise ValueError("Remove artificial suspense; reveal a real fact")
+
+    last = cleaned[-1]["narration"]
+    if not last.endswith("?"):
+        raise ValueError("End the final scene with a topic-specific viewer question")
+    ending_question = re.split(r"[.!?]\s+", last)[-1]
+    if norm(ending_question) in {"what do you think", "did you enjoy the video",
+                                 "what do you think about it", "what do you think about this"}:
+        raise ValueError("Replace generic ending with a topic-specific question")
+
+    if len({norm(scene["narration"]) for scene in cleaned}) != len(cleaned):
+        raise ValueError("Repeated narration across scenes")
 
     title = shorten(
         item.get("title") or topic, 65
@@ -656,6 +689,7 @@ def validate(item, topic, articles):
         ),
         "visual_keywords": keywords,
         "opening_hook": hook,
+        "ending_question": ending_question,
         "sources": [articles[0]] if articles else [],
         "generated_at": TODAY,
         "review_required": True,
@@ -744,8 +778,8 @@ def main():
                     {
                         "role": "system",
                         "content":
-                            "Professional science documentary "
-                            "writer. Return valid JSON only."
+                            "Professional documentary storyteller specializing in "
+                            "audience retention and accurate science. Return valid JSON only."
                     },
                     {
                         "role": "user",
