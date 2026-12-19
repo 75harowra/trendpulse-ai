@@ -628,5 +628,23 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-19T16:24:51.048785+00:00"
+  },
+  "production_211810a3d020fd28975b0251": {
+    "topic": "Why octopuses have three hearts",
+    "title": "Why Do Octopuses Have Three Hearts?",
+    "long_title": "",
+    "short_title": "Why Do Octopuses Have Three Hearts?",
+    "sources": [
+      "https://www.vanaqua.org/explore/animals/giant-pacific-octopus/",
+      "https://www.bbcearth.com/factfiles/animals/molluscs/octopus"
+    ],
+    "mode": "short",
+    "series_id": "one-weird-fact-2026-12",
+    "series_day": 1,
+    "topic_id": "one-weird-fact-2026-12-1",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-19T16:39:38.951623+00:00"
   }
 }
