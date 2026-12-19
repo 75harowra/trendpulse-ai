@@ -559,5 +559,20 @@
     "video_id": "53jWefXtaK8",
     "privacy": "public",
     "published_at": "2026-12-19T10:25:33.596036+00:00"
+  },
+  "production_6b15189cf638f8abc4a0e449": {
+    "topic": "How cuttlefish change their skin color",
+    "title": "How Cuttlefish Instantly Change Their Skin Color",
+    "long_title": "",
+    "short_title": "How Cuttlefish Instantly Change Their Skin Color",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-19T10:50:23.978498+00:00",
+    "video_id": "LWlyISQL8BU",
+    "privacy": "public",
+    "published_at": "2026-12-19T10:50:27.241520+00:00"
   }
 }
