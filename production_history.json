@@ -589,5 +589,20 @@
     "video_id": "xscQ8Tg-2zc",
     "privacy": "public",
     "published_at": "2026-12-19T13:24:06.874669+00:00"
+  },
+  "production_3f1bbe342e1e9fbb5ce4c52a": {
+    "topic": "Why the Red Sea has high salinity",
+    "title": "Why the Red Sea Is Twice as Salty as the Ocean",
+    "long_title": "Why the Red Sea Is Twice as Salty as the Ocean",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-19T14:25:20.186383+00:00",
+    "video_id": "ZViA5-qjLx4",
+    "privacy": "public",
+    "published_at": "2026-12-19T14:25:23.385894+00:00"
   }
 }
