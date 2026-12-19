@@ -529,5 +529,20 @@
     "video_id": "_R1osymZgoQ",
     "privacy": "public",
     "published_at": "2026-12-19T07:52:41.016905+00:00"
+  },
+  "production_09e2d7d9c228028cfe1a9ca4": {
+    "topic": "How mussels attach to coastal rocks",
+    "title": "Mussels Attach to Rocks: Nature’s Underwater Super‑Glue",
+    "long_title": "Mussels Attach to Rocks: Nature’s Underwater Super‑Glue",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-19T10:21:31.307277+00:00",
+    "video_id": "1WaR34jNXdk",
+    "privacy": "public",
+    "published_at": "2026-12-19T10:21:34.285674+00:00"
   }
 }
