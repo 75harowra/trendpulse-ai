@@ -616,5 +616,17 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-19T14:33:26.835457+00:00"
+  },
+  "production_b191afd8a0747c4b4f9f2d50": {
+    "topic": "How mangroves protect coastlines",
+    "title": "Mangroves: Nature’s Wave‑Sponge Shield",
+    "long_title": "",
+    "short_title": "Mangroves: Nature’s Wave‑Sponge Shield",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-19T16:24:51.048785+00:00"
   }
 }
