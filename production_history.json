@@ -646,5 +646,17 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-19T16:39:38.951623+00:00"
+  },
+  "production_b9e93f471ecd025fb6a0fbf9": {
+    "topic": "How seagrass meadows shelter marine life",
+    "title": "Seagrass Beds: The Ocean’s Hidden Life‑Support System",
+    "long_title": "",
+    "short_title": "Seagrass Beds: The Ocean’s Hidden Life‑Support System",
+    "sources": [],
+    "mode": "short",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-19T19:15:09.848936+00:00"
   }
 }
