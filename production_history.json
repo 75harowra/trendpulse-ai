@@ -514,5 +514,20 @@
     "video_id": "dk2M4rcg9iY",
     "privacy": "public",
     "published_at": "2026-12-19T07:27:33.586248+00:00"
+  },
+  "production_a852eac9e177c192089e1df9": {
+    "topic": "How sea stars regenerate their arms",
+    "title": "Sea Stars Regrow Arms: The Hidden Biology Behind Their Miracle",
+    "long_title": "Sea Stars Regrow Arms: The Hidden Biology Behind Their Miracle",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-19T07:52:35.726271+00:00",
+    "video_id": "_R1osymZgoQ",
+    "privacy": "public",
+    "published_at": "2026-12-19T07:52:41.016905+00:00"
   }
 }
