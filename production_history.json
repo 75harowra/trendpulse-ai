@@ -763,5 +763,20 @@
     "video_id": "2HcpY93155o",
     "privacy": "public",
     "published_at": "2026-12-20T16:59:58.744401+00:00"
+  },
+  "production_0ad3ab6960cb78024103a9dd": {
+    "topic": "What happens when massive stars explode",
+    "title": "When Massive Stars Explode: The Cosmic Aftermath",
+    "long_title": "",
+    "short_title": "When Massive Stars Explode: The Cosmic Aftermath",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-20T20:12:07.994426+00:00",
+    "video_id": "qd4VPiyr7bY",
+    "privacy": "public",
+    "published_at": "2026-12-20T20:12:11.462750+00:00"
   }
 }
