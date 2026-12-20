@@ -673,5 +673,20 @@
     "video_id": "l2GXhCzxNrM",
     "privacy": "public",
     "published_at": "2026-12-20T01:54:06.443615+00:00"
+  },
+  "production_0144de84adc7c0a751e462e6": {
+    "topic": "Why Jupiter has a giant red storm",
+    "title": "Why Jupiter’s Great Red Spot Still Rages",
+    "long_title": "",
+    "short_title": "Why Jupiter’s Great Red Spot Still Rages",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-20T01:57:35.453549+00:00",
+    "video_id": "LYsVUEn4ttg",
+    "privacy": "public",
+    "published_at": "2026-12-20T01:57:38.269790+00:00"
   }
 }
