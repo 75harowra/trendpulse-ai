@@ -11,7 +11,7 @@ from zoneinfo import ZoneInfo
 from difflib import SequenceMatcher
 from groq import Groq
 
-VERSION = "12.1 Storytelling and Audience Retention"
+VERSION = "12.2 Subscriber Conversion"
 
 MODE = os.getenv("UPLOAD_MODE", "short").strip()
 MANUAL_TOPIC = os.getenv("VIDEO_TOPIC", "").strip()
@@ -22,6 +22,11 @@ SCENE_COUNT = 6 if SHORT else 12
 MIN_WORDS = 65 if SHORT else 300
 MAX_WORDS = 85 if SHORT else 450
 MAX_REQUESTS = 12
+SUBSCRIBE_CUE = "Subscribe for more visual discoveries."
+CHANNEL_PROMISE = (
+    "Subscribe to TrendPulse Global for cinematic discoveries about "
+    "space, oceans, forests and automotive innovation."
+)
 
 OUTPUT = Path("scripts.json")
 TODAY = datetime.now(timezone.utc).isoformat()
@@ -379,13 +384,13 @@ def make_prompt(topic, articles):
         "2: establish context (11-13); 3: reveal a first clue (11-13); "
         "4: unexpected mechanism or contrast (11-13); "
         "5: deliver the promised answer (11-13); "
-        "6: meaningful takeaway and one specific viewer question (12-16)."
+        "6: brief takeaway, the five-word subscribe cue and one specific viewer question (13-17)."
         if SHORT else
         "Aim for 360-396 words total. Twelve scenes, about 30-33 words each. "
         "Scenes 1-2: hook and central puzzle; 3-4: first clue and useful context; "
         "5-6: mechanism and unexpected turn; 7-8: evidence and consequences; "
         "9-10: deepen and resolve the main question; "
-        "11-12: memorable takeaway and one specific viewer question."
+        "11-12: memorable takeaway, the five-word subscribe cue and one specific viewer question."
     )
 
     reference_rules = ""
@@ -446,8 +451,11 @@ Explain jargon in everyday language. No list-like lecture or filler.
 4. Finish with one short, topic-specific question that invites a genuine
    opinion, prediction, or choice in the comments. The final narration
    sentence MUST be this question, ending in a question mark.
-   A brief, natural invitation to subscribe may appear immediately before
-   the question if it fits the word budget; never repeat it.
+   Immediately before the final question, include this exact five-word
+   sentence once: "{SUBSCRIBE_CUE}" Count it inside the narration budget.
+   Never ask for likes, shares or subscriptions elsewhere in the narration.
+   This invitation comes only after the viewer has received the promised answer.
+   Make the question easy to answer with a specific comparison or choice.
    Do not use generic "What do you think?" or "Did you enjoy the video?".
    For cars, distinguish actual features and announced availability.
 
@@ -474,9 +482,9 @@ Each scene must contain:
 - search_queries
 - overlay_text of 2 to 4 words
 
-Title maximum 65 characters. Specific subject plus an intriguing verified fact, question, or contrast. Avoid boring generic titles where a more compelling accurate title is possible.
-Thumbnail text 2 to 4 words: punchy, readable, and complementary to the title. Do not copy the full title.
-Description concise and informative.
+Title maximum 65 characters. Put the recognizable subject near the beginning, followed by a concrete curiosity gap or verified contrast. Avoid generic titles and redundant words such as "explained" when a stronger accurate title is possible.
+Thumbnail text 2 to 4 words: punchy, readable, and complementary to the title. Use a specific visual clue or meaningful contrast, not generic hype or the full title. Make it understandable at phone size.
+Description: open with a one-sentence viewer benefit or specific intriguing fact, followed by a concise accurate summary. Do not include an engagement request in the description: the channel invitation is added automatically.
 Provide 3 to 5 relevant hashtags.
 
 No invented statistics.
@@ -484,7 +492,7 @@ No unsupported scientific claims.
 No financial or political news.
 No military content.
 No misleading clickbait.
-No repeated engagement requests; a single brief subscribe invitation is optional, as specified above.
+No repeated engagement requests; use only the single specified subscribe invitation.
 
 Use established scientific principles.
 Do not invent source URLs.
@@ -618,6 +626,16 @@ def validate(item, topic, articles):
                                  "what do you think about it", "what do you think about this"}:
         raise ValueError("Replace generic ending with a topic-specific question")
 
+    # Give viewers a consistent reason to return, once the story is resolved.
+    # Strictly count the cue inside the existing narration budget.
+    if script.lower().count(SUBSCRIBE_CUE.lower()) != 1 or not last.lower().endswith(
+        (SUBSCRIBE_CUE + " " + ending_question).lower()
+    ):
+        raise ValueError("Include exactly once, immediately before the final question: " + SUBSCRIBE_CUE)
+    without_cue = script.lower().replace(SUBSCRIBE_CUE.lower(), "", 1)
+    if re.search(r"\b(subscribe|like this video|share this video|hit the bell)\b", without_cue):
+        raise ValueError("Remove repeated engagement requests")
+
     if len({norm(scene["narration"]) for scene in cleaned}) != len(cleaned):
         raise ValueError("Repeated narration across scenes")
 
@@ -641,6 +659,9 @@ def validate(item, topic, articles):
 
     if BLOCKED.search(description):
         raise ValueError("Excluded description")
+
+    if CHANNEL_PROMISE.lower() not in description.lower():
+        description += "\n\n" + CHANNEL_PROMISE
 
     if articles:
         description += "\nIllustrative footage may not show the specific model. Specifications and availability vary by market."
