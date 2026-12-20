@@ -1012,5 +1012,18 @@
     "published": true,
     "mode": "short",
     "published_at": "2026-12-20T01:57:38.269790+00:00"
+  },
+  "3bc5fb85945861a7b3f1e1c6b83585d87eb10298d6fe37831695e840104fdb9c": {
+    "video_id": "2Eq_fd7JHPE",
+    "title": "Why Comets Glow: The Science Behind Their Tails",
+    "topic": "How comets develop glowing tails",
+    "long_title": "Why Comets Glow: The Science Behind Their Tails",
+    "short_title": "",
+    "sources": [],
+    "privacy": "public",
+    "requested_privacy": "public",
+    "published": true,
+    "mode": "long",
+    "published_at": "2026-12-20T02:02:56.372802+00:00"
   }
 }
