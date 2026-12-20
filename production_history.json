@@ -825,5 +825,22 @@
     "video_id": "O0N2wXWtlSY",
     "privacy": "public",
     "published_at": "2026-12-20T22:52:24.695888+00:00"
+  },
+  "production_6cd8e7d7b2062625931e9c0a": {
+    "topic": "Honda Avancier next-generation hybrid SUV",
+    "title": "Honda Avancier Hybrid SUV: The Next‑Gen Power Mystery",
+    "long_title": "",
+    "short_title": "Honda Avancier Hybrid SUV: The Next‑Gen Power Mystery",
+    "sources": [
+      "https://global.honda/en/newsroom/news/2026/4261120eng.html"
+    ],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-20T23:06:46.233509+00:00",
+    "video_id": "zcnKsIZ64ro",
+    "privacy": "public",
+    "published_at": "2026-12-20T23:06:48.917936+00:00"
   }
 }
