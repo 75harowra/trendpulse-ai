@@ -733,5 +733,20 @@
     "video_id": "o1E3ViLnaAE",
     "privacy": "public",
     "published_at": "2026-12-20T07:20:43.899687+00:00"
+  },
+  "production_fbc20894f7b9887c5f44e256": {
+    "topic": "How galaxies collide",
+    "title": "Galaxies Collide: The Cosmic Dance of Starry Giants",
+    "long_title": "",
+    "short_title": "Galaxies Collide: The Cosmic Dance of Starry Giants",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-20T16:41:49.067011+00:00",
+    "video_id": "kjcs61jPdzc",
+    "privacy": "public",
+    "published_at": "2026-12-20T16:41:51.618519+00:00"
   }
 }
