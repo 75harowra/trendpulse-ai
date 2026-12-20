@@ -718,5 +718,20 @@
     "video_id": "jlsNdx9elP0",
     "privacy": "public",
     "published_at": "2026-12-20T07:11:17.378035+00:00"
+  },
+  "production_c9748b99dd0f3981fe80bb77": {
+    "topic": "How the northern lights form",
+    "title": "Northern Lights: Why They Flicker Like Fire Curtains",
+    "long_title": "",
+    "short_title": "Northern Lights: Why They Flicker Like Fire Curtains",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-20T07:20:41.004972+00:00",
+    "video_id": "o1E3ViLnaAE",
+    "privacy": "public",
+    "published_at": "2026-12-20T07:20:43.899687+00:00"
   }
 }
