@@ -1090,5 +1090,18 @@
     "published": true,
     "mode": "short",
     "published_at": "2026-12-20T20:12:11.462750+00:00"
+  },
+  "a800d1e40245cea3b8c07e0df629c7a2d7e996017442c8861a9a7935893ef73c": {
+    "video_id": "Zt3kvBcabZc",
+    "title": "Europa's Hidden Ocean: How Heat Keeps Life Under Ice",
+    "topic": "What lies beneath Europa's icy surface",
+    "long_title": "Europa's Hidden Ocean: How Heat Keeps Life Under Ice",
+    "short_title": "",
+    "sources": [],
+    "privacy": "public",
+    "requested_privacy": "public",
+    "published": true,
+    "mode": "long",
+    "published_at": "2026-12-20T20:29:15.811028+00:00"
   }
 }
