@@ -658,5 +658,20 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-19T19:15:09.848936+00:00"
+  },
+  "production_82a3b3cf77da14a704481771": {
+    "topic": "How black holes bend light",
+    "title": "How Black Holes Bend Light into Rings and Shadows",
+    "long_title": "",
+    "short_title": "How Black Holes Bend Light into Rings and Shadows",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-20T01:54:03.057152+00:00",
+    "video_id": "l2GXhCzxNrM",
+    "privacy": "public",
+    "published_at": "2026-12-20T01:54:06.443615+00:00"
   }
 }
