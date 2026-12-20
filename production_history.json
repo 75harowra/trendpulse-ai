@@ -703,5 +703,20 @@
     "video_id": "2Eq_fd7JHPE",
     "privacy": "public",
     "published_at": "2026-12-20T02:02:56.372802+00:00"
+  },
+  "production_c538d3b3b1ad7f2b14456b6a": {
+    "topic": "What causes a lunar eclipse",
+    "title": "Why Does the Moon Vanish During a Lunar Eclipse?",
+    "long_title": "",
+    "short_title": "Why Does the Moon Vanish During a Lunar Eclipse?",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-20T07:11:14.486478+00:00",
+    "video_id": "jlsNdx9elP0",
+    "privacy": "public",
+    "published_at": "2026-12-20T07:11:17.378035+00:00"
   }
 }
