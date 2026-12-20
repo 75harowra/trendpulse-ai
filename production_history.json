@@ -808,5 +808,22 @@
     "video_id": "TVFUCqEoG2o",
     "privacy": "public",
     "published_at": "2026-12-20T21:19:25.328425+00:00"
+  },
+  "production_43020fa60e182ceeb3ddf7c8": {
+    "topic": "2027 BMW iX3 M60 electric SUV",
+    "title": "BMW iX3 M60: Dual‑Motor Power vs Quiet Cabin",
+    "long_title": "",
+    "short_title": "BMW iX3 M60: Dual‑Motor Power vs Quiet Cabin",
+    "sources": [
+      "https://www.press.bmwgroup.com/romania/article/detail/T0461689RO/noul-bmw-ix3-m60-xdrive?showMedia=photo"
+    ],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-20T22:52:21.545371+00:00",
+    "video_id": "O0N2wXWtlSY",
+    "privacy": "public",
+    "published_at": "2026-12-20T22:52:24.695888+00:00"
   }
 }
