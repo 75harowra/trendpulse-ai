@@ -748,5 +748,20 @@
     "video_id": "kjcs61jPdzc",
     "privacy": "public",
     "published_at": "2026-12-20T16:41:51.618519+00:00"
+  },
+  "production_675683787696f9cd6571f624": {
+    "topic": "Why Earth has seasons",
+    "title": "Why Earth Has Seasons: The Tilt Mystery",
+    "long_title": "",
+    "short_title": "Why Earth Has Seasons: The Tilt Mystery",
+    "sources": [],
+    "mode": "short",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-20T16:59:56.412271+00:00",
+    "video_id": "2HcpY93155o",
+    "privacy": "public",
+    "published_at": "2026-12-20T16:59:58.744401+00:00"
   }
 }
