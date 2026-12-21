@@ -842,5 +842,18 @@
     "video_id": "zcnKsIZ64ro",
     "privacy": "public",
     "published_at": "2026-12-20T23:06:48.917936+00:00"
+  },
+  "production_e485f5677b54695fdae3a763": {
+    "topic": "How fog supports life in the Namib Desert",
+    "title": "Fog: The Namib Desert’s Life‑Sustaining Secret",
+    "long_title": "",
+    "short_title": "Fog: The Namib Desert’s Life‑Sustaining Secret",
+    "sources": [],
+    "mode": "short",
+    "topic_id": "desert-fog",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-21T06:27:39.818941+00:00"
   }
 }
