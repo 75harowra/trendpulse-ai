@@ -26,7 +26,7 @@ SHORT = MODE == "short"
 SCENE_COUNT = 6 if SHORT else 12
 MIN_WORDS = 65 if SHORT else 300
 MAX_WORDS = 85 if SHORT else 450
-MAX_REQUESTS = 12
+MAX_REQUESTS = 24
 MAX_RATE_RETRIES = 12
 MAX_SCENE_REPAIRS = 5
 MAX_TOPIC_RESPONSES = 4
@@ -339,9 +339,12 @@ def get_jobs():
 
     category = daily_category()
     print("Bucharest daily category:", category, flush=True)
+    # Prefer today's category, then other approved science categories if exhausted.
+    categories = [category] + [c for c in ("Space", "Oceans", "Forests", "Deserts") if c != category and c in CATEGORIES]
     return [
         (topic, ())
-        for topic in CATEGORIES[category]
+        for c in categories
+        for topic in CATEGORIES[c]
         if SUBJECT_BY_TOPIC[topic] not in seen_subjects and not duplicate(topic)
     ]
 
@@ -961,6 +964,7 @@ def main():
     for topic, articles in jobs:
         if time.monotonic() >= deadline:
             break
+        topic_start_attempts = attempts
         stock = discover_stock(topic)
         if stock == {}:
             last_error = "Not enough relevant footage for " + topic
@@ -984,7 +988,7 @@ def main():
         patch_index = None
         patch_error = ""
         patch_count = 0
-        while attempts < MAX_REQUESTS and rate_retries < MAX_RATE_RETRIES and (
+        while attempts < MAX_REQUESTS and attempts - topic_start_attempts < 6 and rate_retries < MAX_RATE_RETRIES and (
             responses < MAX_TOPIC_RESPONSES or (patch_index is not None and patch_count < MAX_SCENE_REPAIRS)
         ):
             now = time.monotonic()
@@ -1022,7 +1026,7 @@ def main():
                     "such as wet sand, desert rain, wildflower bloom, or seedlings, only if relevant. "
                     "No unsupported numbers, generic landscape, or unrelated images. "
                     "If closing scene, preserve the subscription cue and final question. "
-                    "Avoid these previously used queries: " + json.dumps([
+                    "When stock-verified queries are supplied, use only those exact phrases; reuse is allowed if needed because clip uniqueness is checked separately. Previously used queries: " + json.dumps([
                         q for i, scene in enumerate(draft["scenes"]) if i != patch_index
                         for q in scene.get("search_queries", [])
                     ]) + "\nOriginal scene: " + json.dumps(current)
