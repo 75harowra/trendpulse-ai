@@ -1,2 +1,2 @@
 writer-preview-short
-Request new preview only; never publish from push.
+Retry after separating terrestrial sandstorms from Martian dust storms. Preview only.

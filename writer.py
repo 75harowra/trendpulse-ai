@@ -153,7 +153,7 @@ CATALOG = {
         ("desert-scorpion", "How desert scorpions survive extreme heat", "scorpion"),
         ("desert-oasis", "How desert oases form", "oasis|oases"),
         ("desert-rock", "How wind erodes rocks in deserts", "desert.*erosion|wind erosion|wind.*erodes.*rocks.*desert"),
-        ("desert-sandstorm", "How desert sandstorms form", "sandstorm|sand storm|dust storm|haboob"),
+        ("desert-sandstorm", "How desert sandstorms form", "sandstorm|sand storm|desert dust storm|haboob"),
     ],
 }
 
