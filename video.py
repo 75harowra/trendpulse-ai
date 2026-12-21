@@ -403,7 +403,15 @@ def candidates(scene, topic, kind, category):
                 continue
             # A desert story cannot substitute European woodlands, beaches
             # or green countryside merely because the weather matches.
-            if category == "Deserts" and tags & {"forest", "woodland", "countryside", "beach", "meadow", "snow", "coastline", "seashore", "ocean", "sea"}:
+            if category == "Deserts" and tags & {"forest", "woodland", "countryside", "beach", "meadow", "snow", "coastline", "seashore", "ocean", "sea", "mars", "martian", "extraterrestrial", "planetary"}:
+                continue
+            # Explicitly reject misleading stock tags observed during visual review.
+            if "scorpion" in required and tags & {"fly", "wing", "butterfly", "moth"}:
+                continue
+            if (category == "Deserts" and "kangaroo" in tags
+                    and "kangaroo" not in required):
+                continue
+            if "maple" in required and tags & {"maple syrup", "syrup", "food", "cooking", "illustration", "animation"}:
                 continue
             if category == "Space" and tags & {"street", "beach", "forest", "woodland"}:
                 continue
