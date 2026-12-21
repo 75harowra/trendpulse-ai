@@ -918,5 +918,21 @@
     "video_id": "cobZ6-N5fqU",
     "privacy": "public",
     "published_at": "2026-12-21T08:01:21.302296+00:00"
+  },
+  "production_68c92469837d052a960d0c8c": {
+    "topic": "How desert oases form",
+    "title": "Desert Oasis: The Hidden Spring Mystery",
+    "long_title": "",
+    "short_title": "Desert Oasis: The Hidden Spring Mystery",
+    "sources": [],
+    "mode": "short",
+    "topic_id": "desert-oasis",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-21T08:21:14.759903+00:00",
+    "video_id": "Jhp_GXkCuSo",
+    "privacy": "public",
+    "published_at": "2026-12-21T08:21:17.142853+00:00"
   }
 }
