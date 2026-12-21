@@ -1,0 +1,95 @@
+name: Publish approved TrendPulse cactus preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/publish-approved-cactus-288.txt']
+permissions:
+  contents: write
+  actions: read
+concurrency:
+  group: trendpulse-production
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      UPLOAD_MODE: short
+      YOUTUBE_PRIVACY: public
+      YOUTUBE_CHANNEL_TITLE: TrendPulse Global
+      APPROVED_VIDEO_SHA: ec3688d4a39930065fd0b2bd286a07579a006d8dd20b6759d371e6a491a022a2
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Fetch exact reviewed artifact (run 288)
+        uses: actions/download-artifact@v4
+        with:
+          name: trendpulse-50744563315-1
+          run-id: 50744563315
+          github-token: ${{ github.token }}
+          path: approved
+      - name: Verify the approved video bytes and metadata
+        run: |
+          python - <<'PY'
+          import hashlib, json, os, shutil
+          from pathlib import Path
+          f = Path("approved/videos/short_1.mp4")
+          with f.open("rb") as p:
+              digest = hashlib.file_digest(p, "sha256").hexdigest()
+          assert digest == os.environ["APPROVED_VIDEO_SHA"], "Video differs from reviewed preview"
+          d = json.loads(Path("approved/videos/details_1.json").read_text())
+          assert d["title"] == "Cacti: How Desert Plants Store Water"
+          assert d["topic_id"] == "desert-cactus"
+          assert d["quality_gate_passed"] and d["scene_metadata_gate"]
+          assert d["audio_verified"] and d["captions_added"]
+          assert d["video_percentage"] == 100
+          history = json.loads(Path("upload_history.json").read_text())
+          if digest in history:
+              raise RuntimeError("Approved video already uploaded; do not duplicate")
+          Path("videos").mkdir(exist_ok=True)
+          for name in ("short_1.mp4","details_1.json","credits_1.txt","sources_1.json","thumbnail_1.jpg"):
+              shutil.copyfile(Path("approved/videos") / name, Path("videos") / name)
+          print("Exact owner-approved preview verified", digest)
+          PY
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install google-api-python-client google-auth requests
+      - name: Publish only approved video
+        id: upload
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CHANNEL_ID: ${{ vars.YOUTUBE_CHANNEL_ID }}
+        run: python upload.py
+      - name: Record actual YouTube result
+        if: always() && !cancelled()
+        run: |
+          python - <<'PY'
+          import os, json
+          from pathlib import Path
+          digest = os.environ["APPROVED_VIDEO_SHA"]
+          u = json.loads(Path("upload_history.json").read_text()).get(digest, {})
+          if not u.get("video_id"):
+              print("No upload result recorded")
+              raise SystemExit(0)
+          p = Path("production_history.json")
+          h = json.loads(p.read_text())
+          for row in h.values():
+              if row.get("topic_id") == "desert-cactus" and row.get("mode") == "short":
+                  row.update(video_id=u["video_id"], privacy=u["privacy"], published=u["privacy"]=="public",
+                             status="published" if u["privacy"]=="public" else "uploaded_not_public",
+                             review_required=False, published_at=u.get("published_at"))
+          p.write_text(json.dumps(h, indent=2, ensure_ascii=False))
+          print("Video URL: https://youtu.be/" + u["video_id"])
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add production_history.json upload_history.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Record owner-approved cactus preview publication"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
