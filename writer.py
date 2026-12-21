@@ -457,7 +457,7 @@ of 2 to 5 words.
 Avoid generic background footage and unrelated technology.
 Use concrete natural subjects, habitats and observable phenomena.
 For inaccessible astronomical or deep-sea events, use clearly identified scientific visualizations rather than claiming they are authentic camera footage.
-Each query must name a concrete visible subject from the narration. Every shot must illustrate the current sentence, not merely the broad category. Do not query generic landscapes, generic roads, or unrelated animals. Use two distinct query phrases naming observable objects. Do not repeat the same visual concept.
+Each query must name a concrete visible subject from the narration. Use 2-3 concrete search terms likely to appear as stock tags, not abstract concepts. Every search term describing an object or setting must appear in the actual footage metadata. Do not query climate change, generic weather or landscapes by themselves; for example, use 'desert cactus' rather than 'climate change desert fog'. Avoid speculative predictions, unsupported statistics, and named locations when exact footage is unlikely. Every scene must name a filmable subject in its narration, including the final viewer question. Every shot must illustrate the current sentence, not merely the broad category. Do not query generic landscapes, generic roads, or unrelated animals. Use two distinct query phrases naming observable objects. Do not repeat the same visual concept.
 Do not invent footage.
 
 Each scene must contain:

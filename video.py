@@ -12,7 +12,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-VERSION = "15.0 Scene Grounding"
+VERSION = "15.1 Strict Scene Grounding"
 KEY = os.getenv("PIXABAY_API_KEY", "").strip()
 MODE = os.getenv("UPLOAD_MODE", "long").strip()
 
@@ -363,20 +363,24 @@ def build_queries(scene, topic):
     return list(dict.fromkeys(queries)), visual | narration
 
 
-GENERIC_TAGS = set("nature landscape outdoor sky water ocean sea forest desert space tree mountain animal beautiful blue green travel scenery background view aerial summer sun earth night day light road car vehicle technology".split())
-OFF_TOPIC_TAGS = set("casino gambling wallpaper cartoon car automobile vehicle highway motor engine factory industrial street city traffic".split())
+GENERIC_TAGS = set("nature landscape outdoor sky water beautiful blue green travel scenery background view aerial summer sun earth night day light road car vehicle technology climate change weather fog mist sunrise morning sunset".split())
+OFF_TOPIC_TAGS = set("casino gambling wallpaper cartoon car automobile vehicle highway motor engine factory industrial street city traffic turbine airport airplane vacation umbrella".split())
 
 
 def scene_match(tags, query_words, visual, narration):
     # Require two exact query concepts, including one non-generic concept
     # supported by the actual scene. Metadata is not a vision model.
     shared = tags & query_words
-    specific = shared - GENERIC_TAGS
+    specific = query_words - GENERIC_TAGS
+    # All concrete query concepts must be present in source tags;
+    # broad weather/location words alone never qualify.
     return (len(shared) >= 2 and bool(specific & (visual | narration))
+            and specific <= tags
+            and len(shared) >= math.ceil(len(query_words) * 0.75)
             and not bool(tags & OFF_TOPIC_TAGS))
 
 
-def candidates(scene, topic, kind):
+def candidates(scene, topic, kind, category):
     queries, required = build_queries(scene, topic)
 
     visual = words(scene.get("visual_description", ""))
@@ -396,6 +400,15 @@ def candidates(scene, topic, kind):
             tags = words(hit.get("tags", ""))
 
             if not scene_match(tags, query_words, visual, narration):
+                continue
+            # A desert story cannot substitute European woodlands, beaches
+            # or green countryside merely because the weather matches.
+            if category == "Deserts" and tags & {"forest", "woodland", "countryside", "beach", "meadow", "snow"}:
+                continue
+            if category == "Space" and tags & {"street", "beach", "forest", "woodland"}:
+                continue
+            # Require tangible subject tags, not climate/atmosphere alone.
+            if not (tags & (visual | narration) - GENERIC_TAGS):
                 continue
 
             anchor = len(tags & required)
@@ -809,7 +822,7 @@ def render(index, item):
 
             print(f"Scene {i}/{len(scenes)}", flush=True)
 
-            video_pool = candidates(scene, topic, "video")
+            video_pool = candidates(scene, topic, "video", item["category"])
             image_pool = None
 
             for part in range(count):
@@ -857,7 +870,7 @@ def render(index, item):
 
                     if image_pool is None:
                         image_pool = candidates(
-                            scene, topic, "image"
+                            scene, topic, "image", item["category"]
                         )
 
                     while True:
