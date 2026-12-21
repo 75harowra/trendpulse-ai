@@ -13,43 +13,44 @@ rows = [
     "Desert scorpion on sand",
     [
       "desert scorpion",
-      "scorpion sand"
+      "scorpion sand",
+      "scorpion animal"
     ]
   ],
   [
-    "Many shelter beneath rocks, while some dig burrows in the dry ground.",
-    "Scorpion sheltered near rocks",
+    "Many shelter beneath rocks, protected from the relentless sun above the desert.",
+    "Rocky desert terrain",
     [
-      "scorpion rock",
-      "scorpion ground",
-      "scorpion stone"
+      "desert rocks",
+      "rocky desert",
+      "arid rocks"
     ]
   ],
   [
-    "As darkness falls, scorpions emerge to search for their next meal.",
-    "Scorpion crawling at night",
+    "Some burrow into dry sandy ground, away from the exposed surface.",
+    "Arid desert sand and ground",
     [
-      "scorpion night",
-      "scorpion crawling",
-      "scorpion walking"
+      "desert sand",
+      "sandy desert",
+      "arid ground"
     ]
   ],
   [
-    "Their pincers grasp prey, and a curved tail can deliver venom.",
+    "After sunset the desert cools, and scorpions venture out to hunt.",
+    "Desert sunset and dusk",
+    [
+      "desert sunset",
+      "desert dusk",
+      "desert night"
+    ]
+  ],
+  [
+    "A scorpion's pincers hold prey, while its curved tail carries venom.",
     "Scorpion pincers and curved tail",
     [
       "scorpion pincers",
       "scorpion tail",
       "scorpion claws"
-    ]
-  ],
-  [
-    "A scorpion's outer shell can even glow brilliantly under ultraviolet light.",
-    "Scorpion exoskeleton closeup",
-    [
-      "scorpion ultraviolet",
-      "scorpion glow",
-      "scorpion exoskeleton"
     ]
   ],
   [
@@ -68,7 +69,7 @@ if duplicate(TOPIC) or SUBJECT_BY_TOPIC[TOPIC] in seen_subjects:
     raise RuntimeError("Topic already exists in production or upload history")
 raw = {
     "title": "Desert Scorpions: Surviving the Heat",
-    "description": "Discover how desert scorpions avoid the heat, hunt after dark, and fluoresce under ultraviolet light.",
+    "description": "Discover how desert scorpions avoid the heat, shelter beneath rocks or underground, and hunt after dark.",
     "thumbnail_text": "DESERT NIGHT HUNTER",
     "hashtags": ["#Scorpion", "#Desert", "#Science"],
     "scenes": [{"narration": n, "visual_description": v, "search_queries": q, "overlay_text": ""} for n,v,q in rows]
