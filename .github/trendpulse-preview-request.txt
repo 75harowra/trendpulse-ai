@@ -1,2 +1,2 @@
 connection-check
-Verify renamed Strange Earth channel and historical upload IDs. No production or publishing.
+Verify pinned Strange Earth channel ID after successful identity check. No publishing.
