@@ -10,7 +10,7 @@ SOURCE = "https://www.desertmuseum.org/center/edu/docs/3-5_discovery_quest_game.
 rows = [
     ("Cacti are living water tanks. Their thick green stems hide a remarkable survival strategy.", "Desert cactus stems", ["desert cactus", "cactus stems"]),
     ("Prickly pears store moisture in their fleshy green pads rather than in ordinary leaves.", "Prickly pear cactus pads", ["prickly pear cactus", "cactus pads"]),
-    ("A waxy outer surface helps reduce water loss from these living reservoirs.", "Cactus surface closeup", ["prickly pear pads", "cactus surface"]),
+    ("A waxy outer surface helps reduce water loss from these living reservoirs.", "Cactus surface closeup", ["green cactus", "cactus close up", "cactus surface"]),
     ("Sharp cactus spines discourage hungry animals and give the plant a little shade.", "Cactus spines", ["cactus spines", "cactus thorns"]),
     ("These adaptations help desert cacti endure long dry stretches between rainstorms.", "Desert cactus landscape", ["cactus landscape", "arid cactus"]),
     ("Subscribe for more visual discoveries. Which cactus adaptation surprises you most?", "Cactus closeup and spines", ["cactus plant", "cactus macro"]),
