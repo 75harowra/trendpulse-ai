@@ -983,5 +983,20 @@
     "generated_at": "2026-12-21T20:19:04.179152+00:00",
     "visual_review": "rejected",
     "review_notes": "Run 311 passed technical gates but manual visual inspection found planetary, kangaroo and scorpionfly clips; do not publish. Retain record for duplicate protection."
+  },
+  "production_b7cce604a47b68c37319e127": {
+    "topic": "Why maple leaves change color in autumn",
+    "title": "Why Maple Leaves Reveal Hidden Colors",
+    "long_title": "",
+    "short_title": "Why Maple Leaves Reveal Hidden Colors",
+    "sources": [
+      "https://www.fs.usda.gov/media/217554"
+    ],
+    "mode": "short",
+    "topic_id": "forest-maple",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-21T20:24:48.090913+00:00"
   }
 }
