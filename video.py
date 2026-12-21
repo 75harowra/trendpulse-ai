@@ -399,7 +399,7 @@ def candidates(scene, topic, kind, category):
 
             tags = words(hit.get("tags", ""))
             raw_tags = str(hit.get("tags", "")).lower()
-            if re.search(r"\b(?:ai[- ]generated|generative ai|computer[- ]generated|3d[- ]render|cgi)\b", raw_tags):
+            if re.search(r"\b(?:ai[- ]generated|generative ai|computer[- ]generated|3d[- ]render|cgi|green[- ]screen|chroma[- ]key|cutout|isolated|3d[- ]animation)\b", raw_tags):
                 continue
 
             if not scene_match(tags, query_words, visual, narration):
