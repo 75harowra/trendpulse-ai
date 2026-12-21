@@ -886,5 +886,21 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-21T07:24:41.128099+00:00"
+  },
+  "production_7d248f60dca8fcb9312f1a68": {
+    "topic": "How desert salt flats form",
+    "title": "How Desert Salt Flats Form: Hidden Cycles Revealed",
+    "long_title": "How Desert Salt Flats Form: Hidden Cycles Revealed",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "topic_id": "salt-flats",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-21T07:55:18.340934+00:00",
+    "video_id": "De_nVZW-OEw",
+    "privacy": "public",
+    "published_at": "2026-12-21T07:55:22.696233+00:00"
   }
 }
