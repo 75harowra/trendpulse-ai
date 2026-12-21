@@ -14,8 +14,9 @@ from zoneinfo import ZoneInfo
 from difflib import SequenceMatcher
 from groq import Groq
 from video import preflight
+import video as footage
 
-VERSION = "13.3 Scene Repair and Quota Control"
+VERSION = "13.4 Stock-first Documentary"
 
 MODE = os.getenv("UPLOAD_MODE", "short").strip()
 MANUAL_TOPIC = os.getenv("VIDEO_TOPIC", "").strip()
@@ -525,7 +526,7 @@ def unsupported_number(value):
     return bool(re.search(r"\d", value) or MEASUREMENT.search(value))
 
 
-def validate(item, topic, articles):
+def validate(item, topic, articles, stock=None):
 
     if not isinstance(item, dict):
         raise ValueError("Invalid JSON")
@@ -578,7 +579,10 @@ def validate(item, topic, articles):
             if norm(q) not in used_queries
         ]
 
-        if len(fresh) != len(queries):
+        if stock:
+            if any(norm(q) not in stock for q in queries):
+                raise ValueError(f"Scene {i}: use only prechecked stock queries")
+        elif len(fresh) != len(queries):
             raise ValueError("Repeated visual queries")
 
         used_queries.update(
@@ -840,6 +844,84 @@ def repair_prompt(draft, error):
     )
 
 
+# Verify actual stock availability before spending tokens on rare scenes.
+# These are discovery candidates, not promises of available footage.
+DESERT_STOCK = {
+    "desert-bloom": ["desert flowers", "desert wildflowers", "wildflower bloom desert",
+                     "desert rain", "cracked desert soil", "wet sand", "seedling sprout",
+                     "wet seed", "wildflower bloom", "sand dune flowers", "flower pollination"],
+    "desert-fox": ["fennec fox", "fennec ears", "desert fox", "fennec animal",
+                   "desert dune sand", "desert dusk", "fox burrow", "desert sunset"],
+    "salt-flats": ["salt flat", "salt desert", "salt lake", "salt crust", "salt crystals",
+                   "salt pan", "salt landscape", "white salt", "salt evaporation", "salt water"],
+    "desert-wadi": ["desert canyon", "dry riverbed", "desert river", "wadi canyon",
+                   "flash flood", "rocky canyon", "sandstone canyon", "desert rocks"],
+    "desert-scorpion": ["desert scorpion", "scorpion sand", "scorpion closeup",
+                        "scorpion macro", "scorpion night", "scorpion rocks"],
+    "desert-oasis": ["desert oasis", "oasis palm", "desert palm", "oasis water",
+                    "palm grove", "desert spring", "palm trees desert", "desert lake"],
+    "desert-rock": ["desert rock", "rock formation", "sandstone canyon", "sandstone rock",
+                    "desert canyon", "rock erosion", "sandstone desert", "rock arch",
+                    "red sandstone", "desert cliffs", "desert rock arch"],
+    "sand-dunes": ["sand dunes", "desert dunes", "wind sand", "sand ripple", "desert sand",
+                  "dune ridge", "desert sunset", "blowing sand"],
+    "desert-fog": ["desert fog", "fog dunes", "namib desert", "desert beetle",
+                   "desert mist", "fog desert"],
+    "desert-cactus": ["desert cactus", "cactus stems", "cactus pads", "cactus spines",
+                      "prickly pear cactus", "cactus closeup", "cactus plant", "cactus macro"],
+}
+
+
+def discover_stock(topic):
+    phrases = DESERT_STOCK.get(SUBJECT_BY_TOPIC[topic])
+    if not phrases:
+        return None
+    stock = {}
+    all_ids = set()
+    for q in phrases:
+        scene = {"narration": q, "visual_description": q, "search_queries": [q]}
+        hits = footage.candidates(scene, topic, "video", category_for(topic))
+        ids = {hit["id"] for _, kind, hit, _ in hits if hit.get("duration", 0) >= 4.5}
+        if ids:
+            stock[norm(q)] = {"query": q, "count": len(ids)}
+            all_ids.update(ids)
+    need = SCENE_COUNT if SHORT else SCENE_COUNT * 3
+    print(f"Stock discovery: {topic}: {len(all_ids)} unique tagged clips; need {need}", flush=True)
+    if len(stock) < 2 or len(all_ids) < need:
+        return {}
+    return stock
+
+
+def check_stock_capacity(item):
+    # The long editor cuts every ~4.5 seconds, not just once per scene.
+    # Check that all expected cuts can receive different matching video IDs.
+    scenes = item["short_scenes" if SHORT else "scenes"]
+    pools = []
+    scene_numbers = []
+    for i, scene in enumerate(scenes, 1):
+        pool = footage.candidates(scene, item["topic"], "video", item["category"])
+        cuts = 1 if SHORT else max(1, math.ceil(len(scene["narration"].split()) / 2.5 / 4.5))
+        ids = {hit["id"] for _, kind, hit, _ in pool if hit.get("duration", 0) >= 4.5}
+        if len(ids) < cuts:
+            raise ValueError(f"No matching footage for scene {i}: needs {cuts} distinct clips; only {len(ids)} available")
+        pools.extend([ids] * cuts)
+        scene_numbers.extend([i] * cuts)
+    assigned = {}
+    def place(slot, visited):
+        for ident in sorted(pools[slot]):
+            if ident in visited:
+                continue
+            visited.add(ident)
+            if ident not in assigned or place(assigned[ident], visited):
+                assigned[ident] = slot
+                return True
+        return False
+    for slot in sorted(range(len(pools)), key=lambda k: len(pools[k])):
+        if not place(slot, set()):
+            raise ValueError(f"No matching footage for scene {scene_numbers[slot]}: insufficient unique clips across the film")
+    print(f"Stock plan: {len(assigned)} distinct moving clips available", flush=True)
+
+
 def main():
     if MODE not in ("long", "short"):
         raise RuntimeError("Invalid mode")
@@ -875,6 +957,24 @@ def main():
     strikes = {}
     last_error = "no response"
     for topic, articles in jobs:
+        if time.monotonic() >= deadline:
+            break
+        stock = discover_stock(topic)
+        if stock == {}:
+            last_error = "Not enough relevant footage for " + topic
+            print("Skip before generation:", last_error, flush=True)
+            continue
+        stock_prompt = ""
+        if stock:
+            stock_prompt = (
+                "\nSTOCK-VERIFIED OVERRIDE: choose search_queries ONLY from the following exact "
+                "phrases. The counts are checked clip options; never claim availability of other visuals. "
+                "Write each scene around the visible subject of both queries; name it in the narration "
+                "and visual description. Reuse a search phrase only when needed; the footage itself "
+                "must be unique. For invisible processes explain them while showing a real observable "
+                "subject, without implying the footage directly shows a microscopic process. "
+                + json.dumps(list(stock.values()))
+            )
         feedback = ""
         responses = 0
         cursor = 0
@@ -927,6 +1027,7 @@ def main():
                 )
             else:
                 prompt = make_prompt(topic, articles) + feedback
+            prompt += stock_prompt
             params = {
                 "model": model,
                 "messages": [
@@ -983,7 +1084,7 @@ def main():
                     replacement["scenes"][patch_index] = candidate
                     candidate = replacement
                 candidate = normalize_ending(candidate, topic)
-                item = validate(candidate, topic, articles)
+                item = validate(candidate, topic, articles, stock=stock)
             except ValueError as error:
                 last_error = str(error)
                 print("Validation:", last_error, flush=True)
@@ -996,6 +1097,8 @@ def main():
                 continue
             try:
                 preflight(item)
+                if stock:
+                    check_stock_capacity(item)
             except ValueError as error:
                 last_error = str(error)
                 print("Visual preflight:", last_error, flush=True)
