@@ -60,6 +60,9 @@ jobs:
         env:
           MANUAL_MODE: ${{ inputs.mode || 'short' }}
         run: |
+          if [ "$GITHUB_EVENT_NAME" = "push" ] && grep -qx "writer-preview-long" .github/trendpulse-preview-request.txt; then
+            MANUAL_MODE=long
+          fi
           case "$MANUAL_MODE" in
             short|long) MODE="$MANUAL_MODE" ;;
             *) echo "Invalid production mode"; exit 1 ;;
@@ -110,7 +113,7 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           VIDEO_TOPIC: ${{ inputs.topic }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = 'push' ]; then
+          if [ "$GITHUB_EVENT_NAME" = 'push' ] && ! grep -qx "writer-preview-long" .github/trendpulse-preview-request.txt; then
             python editorial_preview.py
           else
             python writer.py
