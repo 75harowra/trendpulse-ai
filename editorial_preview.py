@@ -45,21 +45,21 @@ rows = [
     ]
   ],
   [
-    "Hammerheads can even locate animals hidden beneath sand using these signals.",
-    "Hammerhead shark swimming near seabed",
+    "Even in murky water, these senses help sharks locate hidden prey.",
+    "Shark swimming over a reef or seabed",
     [
-      "hammerhead shark",
-      "hammerhead underwater",
-      "hammerhead fish"
+      "shark reef",
+      "shark sand",
+      "shark coral"
     ]
   ],
   [
     "Subscribe for more visual discoveries. Which shark sense surprises you most?",
     "Shark swimming away underwater",
     [
-      "shark marine life",
+      "shark sea",
       "underwater sharks",
-      "shark diving"
+      "shark predator"
     ]
   ]
 ]
