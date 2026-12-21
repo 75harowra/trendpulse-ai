@@ -131,7 +131,7 @@ CATALOG = {
         ("forest-jaguar", "How jaguars hunt in tropical forests", "jaguar"),
         ("forest-orangutan", "How orangutans build nests in trees", "orangutan"),
         ("forest-hornbill", "How hornbills disperse seeds across forests", "hornbill"),
-        ("forest-maple", "Why maple leaves change color in autumn", "maple|autumn.*leav|leav.*autumn"),
+        ("forest-maple", "Why maple leaves change color in autumn", "maple.*(?:leaf|leav|tree|foliage|autumn|color)|autumn.*leav|leav.*autumn"),
         ("forest-pine", "How pine cones protect their seeds", "pine cone|pinecone"),
     ],
     "Deserts": [
