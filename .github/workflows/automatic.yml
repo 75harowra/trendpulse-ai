@@ -2,6 +2,9 @@
 name: TrendPulse Global V10 - Smart Production
 
 on:
+  push:
+    branches: [main]
+    paths: ['.github/trendpulse-preview-request.txt']
   workflow_dispatch:
     inputs:
       mode:
@@ -40,7 +43,7 @@ jobs:
 
     env:
       PYTHONUNBUFFERED: "1"
-      AUTO_PUBLISH: ${{ inputs.publish == true }}
+      AUTO_PUBLISH: ${{ github.event_name == 'workflow_dispatch' && inputs.publish == true }}
 
     steps:
       - name: Checkout repository
@@ -55,7 +58,7 @@ jobs:
 
       - name: Select production mode
         env:
-          MANUAL_MODE: ${{ inputs.mode }}
+          MANUAL_MODE: ${{ inputs.mode || 'short' }}
         run: |
           case "$MANUAL_MODE" in
             short|long) MODE="$MANUAL_MODE" ;;
