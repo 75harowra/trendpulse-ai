@@ -25,7 +25,7 @@ MAX_WORDS = 85 if SHORT else 450
 MAX_REQUESTS = 12
 SUBSCRIBE_CUE = "Subscribe for more visual discoveries."
 CHANNEL_PROMISE = (
-    "Subscribe to TrendPulse Global for cinematic discoveries about "
+    "Subscribe to Strange Earth for cinematic discoveries about "
     "space, oceans, forests and deserts."
 )
 
@@ -393,7 +393,7 @@ def make_prompt(topic, articles):
 
     return f"""
 Create an original professional science
-documentary for TrendPulse Global.
+documentary for Strange Earth.
 
 Language: natural American English.
 Topic: {topic}
@@ -676,7 +676,7 @@ def validate(item, topic, articles):
         hashtags = [
             "#Science",
             "#" + category_for(topic).replace(" ", ""),
-            "#TrendPulseGlobal"
+            "#StrangeEarth"
         ]
 
     keywords = list(dict.fromkeys(
