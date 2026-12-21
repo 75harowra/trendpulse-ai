@@ -4,9 +4,6 @@ import json
 import re
 import time
 import hashlib
-import math
-import random
-from email.utils import parsedate_to_datetime
 
 from pathlib import Path
 from datetime import date, datetime, timezone
@@ -14,9 +11,8 @@ from zoneinfo import ZoneInfo
 from difflib import SequenceMatcher
 from groq import Groq
 from video import preflight
-import video as footage
 
-VERSION = "13.4 Stock-first Documentary"
+VERSION = "13.0 Nature Documentary"
 
 MODE = os.getenv("UPLOAD_MODE", "short").strip()
 MANUAL_TOPIC = os.getenv("VIDEO_TOPIC", "").strip()
@@ -26,11 +22,7 @@ SHORT = MODE == "short"
 SCENE_COUNT = 6 if SHORT else 12
 MIN_WORDS = 65 if SHORT else 300
 MAX_WORDS = 85 if SHORT else 450
-MAX_REQUESTS = 24
-MAX_RATE_RETRIES = 12
-MAX_SCENE_REPAIRS = 5
-MAX_TOPIC_RESPONSES = 4
-REQUEST_BUDGET_SECONDS = 600
+MAX_REQUESTS = 12
 SUBSCRIBE_CUE = "Subscribe for more visual discoveries."
 CHANNEL_PROMISE = (
     "Subscribe to TrendPulse Global for cinematic discoveries about "
@@ -145,15 +137,14 @@ CATALOG = {
     "Deserts": [
         ("sand-dunes", "How wind shapes desert sand dunes", "sand dune|desert dune"),
         ("desert-fog", "How fog supports life in the Namib Desert", "namib|desert fog"),
-        ("desert-bloom", "Why deserts bloom after rain", "deserts?.*bloom|bloom.*deserts?|deserts?.*flower|wildflower.*desert"),
+        ("desert-bloom", "Why deserts bloom after rain", "desert bloom|desert.*flower"),
         ("desert-fox", "How fennec foxes survive desert heat", "fennec"),
         ("desert-cactus", "How cacti store water in deserts", "cact[ui]"),
         ("salt-flats", "How desert salt flats form", "salt flat|salt pan"),
         ("desert-wadi", "How flash floods shape desert wadis", "wadi|desert.*flash flood"),
         ("desert-scorpion", "How desert scorpions survive extreme heat", "scorpion"),
-        ("desert-oasis", "How desert oases form", "oasis|oases"),
-        ("desert-rock", "How wind erodes rocks in deserts", "desert.*erosion|wind erosion|wind.*erodes.*rocks.*desert"),
-        ("desert-sandstorm", "How desert sandstorms form", "sandstorm|sand storm|desert dust storm|haboob"),
+        ("desert-oasis", "How desert oases form", "oasi[ss]"),
+        ("desert-rock", "How wind erodes rocks in deserts", "desert.*erosion|wind erosion"),
     ],
 }
 
@@ -339,12 +330,9 @@ def get_jobs():
 
     category = daily_category()
     print("Bucharest daily category:", category, flush=True)
-    # Prefer today's category, then other approved science categories if exhausted.
-    categories = [category] + [c for c in ("Space", "Oceans", "Forests", "Deserts") if c != category and c in CATEGORIES]
     return [
         (topic, ())
-        for c in categories
-        for topic in CATEGORIES[c]
+        for topic in CATEGORIES[category]
         if SUBJECT_BY_TOPIC[topic] not in seen_subjects and not duplicate(topic)
     ]
 
@@ -416,7 +404,7 @@ Do not switch categories or cover unrelated topics.
 {reference_rules}
 The title must clearly name the selected subject; do not substitute another subject.
 
-Return exactly {SCENE_COUNT} scenes in a single JSON array named scenes. Do not stop early or omit scenes.
+Return exactly {SCENE_COUNT} scenes.
 Total narration: {target}.
 Count only whitespace-separated words in narration, not titles or visuals.
 {scene_budget}
@@ -484,7 +472,7 @@ Thumbnail text 2 to 4 words: punchy, readable, and complementary to the title. U
 Description: open with a one-sentence viewer benefit or specific intriguing fact, followed by a concise accurate summary. Do not include an engagement request in the description: the channel invitation is added automatically.
 Provide 3 to 5 relevant hashtags.
 
-No invented statistics. For evergreen topics without supplied facts, do not use digits, percentages, dates, or exact quantities (including numbers written in words) in narration, title, description, or on-screen text. Describe mechanisms qualitatively instead. Use established science and avoid replacing an unsupported figure with a spelled-out figure.
+No invented statistics. Do not include exact numerical temperatures, dates, distances, forecasts or measurements without a supplied reliable source. Use qualitative established science for evergreen topics.
 No unsupported scientific claims.
 No financial or political news.
 No military content.
@@ -509,28 +497,7 @@ def shorten(text, maximum):
     return text[:maximum].rsplit(" ", 1)[0]
 
 
-
-# There are no supplied source facts for the evergreen documentary catalog.
-# Reject digits and common spelled-out measurements, not merely invented URLs.
-# This is a conservative screening rule, not scientific fact verification.
-NUMBER_WORD = (
-    r"(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
-    r"thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|"
-    r"thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|trillion)"
-)
-MEASUREMENT = re.compile(
-    r"\b" + NUMBER_WORD + r"(?:[\s-]+(?:and|" + NUMBER_WORD + r"))*\s+"
-    r"(?:percent|degrees?|meters?|metres?|kilometers?|kilometres?|centimeters?|"
-    r"millimeters?|miles?|feet|foot|inches?|grams?|kilograms?|pounds?|tons?|"
-    r"tonnes?|liters?|litres?|seconds?|minutes?|hours?|days?|weeks?|months?|years?)\b",
-    re.I,
-)
-
-def unsupported_number(value):
-    return bool(re.search(r"\d", value) or MEASUREMENT.search(value))
-
-
-def validate(item, topic, articles, stock=None):
+def validate(item, topic, articles):
 
     if not isinstance(item, dict):
         raise ValueError("Invalid JSON")
@@ -583,10 +550,7 @@ def validate(item, topic, articles, stock=None):
             if norm(q) not in used_queries
         ]
 
-        if stock:
-            if any(norm(q) not in stock for q in queries):
-                raise ValueError(f"Scene {i}: use only prechecked stock queries")
-        elif len(fresh) != len(queries):
+        if len(fresh) != len(queries):
             raise ValueError("Repeated visual queries")
 
         used_queries.update(
@@ -611,17 +575,8 @@ def validate(item, topic, articles, stock=None):
 
     wc = len(script.split())
 
-    if not articles:
-        public_texts = [script, str(item.get("title", "")),
-                        str(item.get("description", "")), str(item.get("thumbnail_text", ""))]
-        public_texts += [scene["overlay_text"] for scene in cleaned]
-        for public_text in public_texts:
-            if unsupported_number(public_text):
-                raise ValueError(
-                    "Remove unsupported numeric claims from narration and public text; "
-                    "replace exact quantities (including spelled-out measurements) "
-                    "with qualitative explanations"
-                )
+    if not articles and re.search(r"\d", script):
+        raise ValueError("Remove unsupported numeric claims from evergreen narration")
 
     if not MIN_WORDS <= wc <= MAX_WORDS:
         raise ValueError(
@@ -762,387 +717,199 @@ def validate(item, topic, articles, stock=None):
     }
 
 
-
-def retry_delay(error, strikes):
-    """Honor provider Retry-After (seconds or HTTP date); otherwise back off."""
-    headers = getattr(getattr(error, "response", None), "headers", {}) or {}
-    for key in ("retry-after-ms", "retry-after"):
-        value = headers.get(key)
-        if value is None:
-            continue
-        try:
-            delay = float(value) / (1000 if key == "retry-after-ms" else 1)
-        except (ValueError, TypeError):
-            try:
-                delay = parsedate_to_datetime(value).timestamp() - time.time()
-            except (ValueError, TypeError, OverflowError):
-                continue
-        if math.isfinite(delay):
-            return max(60.0 if getattr(error, "status_code", None) == 429 else 1.0, delay)
-    return min(120.0, 60.0 * 2 ** min(strikes - 1, 2)) + random.uniform(0, 1) if getattr(error, "status_code", None) == 429 else min(60.0, 5.0 * 2 ** min(strikes - 1, 4)) + random.uniform(0, 1)
-
-
-# Repair formatting of the engagement cue locally instead of spending another
-# API request. Preserve the narration and keep the original strict validation.
-DESERT_QUESTIONS = {
-    "desert-bloom": "Would you rather see desert wildflowers or watch their seeds sprout?",
-    "desert-fox": "Which fennec fox adaptation would you most like to observe?",
-    "salt-flats": "Would you rather explore a salt flat before or after rain?",
-    "desert-wadi": "Would you rather explore a dry wadi or its flood-carved cliffs?",
-    "desert-scorpion": "Which desert scorpion behavior would you most like to observe?",
-    "desert-oasis": "Which oasis feature would you most like to explore?",
-    "desert-rock": "Which wind-shaped desert rock formation would you most like to explore?",
-    "sand-dunes": "Would you rather watch sand dunes from above or up close?",
-    "desert-fog": "Which desert creature using fog would you most like to observe?",
-    "desert-cactus": "Which cactus adaptation would you most like to observe?",
-}
-
-
-def normalize_ending(item, topic):
-    if not isinstance(item, dict):
-        return item
-    scenes = item.get("scenes")
-    if not isinstance(scenes, list) or len(scenes) != SCENE_COUNT:
-        return item
-    if not all(isinstance(s, dict) and isinstance(s.get("narration"), str) for s in scenes):
-        return item
-    # Delete only the exact standardized cue if repeated or misplaced.
-    original = [s["narration"] for s in scenes]
-    revised = [re.sub(re.escape(SUBSCRIBE_CUE), "", n, flags=re.I).strip() for n in original]
-    last = revised[-1]
-    sentences = re.split(r"(?<=[.!?])\s+", last)
-    question = sentences[-1] if last.endswith("?") else ""
-    if not question or norm(question) in {"what do you think", "did you enjoy the video",
-                                         "what do you think about it", "what do you think about this"}:
-        question = DESERT_QUESTIONS.get(SUBJECT_BY_TOPIC[topic], "")
-        if not question:
-            return item
-        if last.endswith("?"):
-            sentences.pop()
-        body = " ".join(sentences)
-    else:
-        body = " ".join(sentences[:-1])
-    revised[-1] = " ".join(part for part in (body, SUBSCRIBE_CUE, question) if part)
-    if any(not n for n in revised):
-        return item
-    if len(" ".join(revised).split()) > MAX_WORDS:
-        return item
-    for scene, narration in zip(scenes, revised):
-        scene["narration"] = narration
-    return item
-
-
-def repair_prompt(draft, error):
-    return (
-        "\nREPAIR THE PREVIOUS RESPONSE FOR THIS SAME TOPIC. "
-        "Return the entire corrected JSON, not an explanation. "
-        "Keep accurate details and matching visual queries.\n"
-        f"Validation error: {error}\n"
-        f"Required: {SCENE_COUNT} scenes, {MIN_WORDS}-{MAX_WORDS} narration words. "
-        + ("Target 12-13 words per scene on average. " if SHORT else
-           "Target 30-33 narration words IN EACH of the twelve scenes; expand explanations, not filler. ")
-        + "Remove all unsupported exact quantities rather than spelling numbers out. "
-          "If title was rejected, use the exact approved topic as the title. "
-          "Recount every scene and the total.\nPrevious response:\n"
-        + draft[:10000]
-    )
-
-
-# Verify actual stock availability before spending tokens on rare scenes.
-# These are discovery candidates, not promises of available footage.
-DESERT_STOCK = {
-    "desert-bloom": ["desert flowers", "desert wildflowers", "wildflower bloom desert",
-                     "desert rain", "cracked desert soil", "wet sand", "seedling sprout",
-                     "wet seed", "wildflower bloom", "sand dune flowers", "flower pollination"],
-    "desert-fox": ["fennec fox", "fennec ears", "desert fox", "fennec animal",
-                   "desert dune sand", "desert dusk", "fox burrow", "desert sunset"],
-    "salt-flats": ["salt flat", "salt desert", "salt lake", "salt crust", "salt crystals",
-                   "salt pan", "salt landscape", "white salt", "salt evaporation", "salt water"],
-    "desert-wadi": ["desert canyon", "dry riverbed", "desert river", "wadi canyon",
-                   "flash flood", "rocky canyon", "sandstone canyon", "desert rocks"],
-    "desert-sandstorm": ["desert sandstorm", "sandstorm", "desert dust storm", "dust storm", "blowing desert sand", "wind sand dunes", "desert wind"],
-    "desert-scorpion": ["desert scorpion", "scorpion sand", "scorpion closeup",
-                        "scorpion macro", "scorpion night", "scorpion rocks"],
-    "desert-oasis": ["desert oasis", "oasis palm", "desert palm", "oasis water",
-                    "palm grove", "desert spring", "palm trees desert", "desert lake"],
-    "desert-rock": ["desert rock", "rock formation", "sandstone canyon", "sandstone rock",
-                    "desert canyon", "rock erosion", "sandstone desert", "rock arch",
-                    "red sandstone", "desert cliffs", "desert rock arch"],
-    "sand-dunes": ["sand dunes", "desert dunes", "wind sand", "sand ripple", "desert sand",
-                  "dune ridge", "desert sunset", "blowing sand"],
-    "desert-fog": ["desert fog", "fog dunes", "namib desert", "desert beetle",
-                   "desert mist", "fog desert"],
-    "desert-cactus": ["desert cactus", "cactus stems", "cactus pads", "cactus spines",
-                      "prickly pear cactus", "cactus closeup", "cactus plant", "cactus macro"],
-}
-
-
-def discover_stock(topic):
-    phrases = DESERT_STOCK.get(SUBJECT_BY_TOPIC[topic])
-    if not phrases:
-        return None
-    stock = {}
-    all_ids = set()
-    for q in phrases:
-        scene = {"narration": q, "visual_description": q, "search_queries": [q]}
-        hits = footage.candidates(scene, topic, "video", category_for(topic))
-        ids = {hit["id"] for _, kind, hit, _ in hits if hit.get("duration", 0) >= 4.5}
-        if ids:
-            stock[norm(q)] = {"query": q, "count": len(ids)}
-            all_ids.update(ids)
-    need = SCENE_COUNT if SHORT else SCENE_COUNT * 3
-    print(f"Stock discovery: {topic}: {len(all_ids)} unique tagged clips; need {need}", flush=True)
-    if len(stock) < 2 or len(all_ids) < need:
-        return {}
-    return stock
-
-
-def check_stock_capacity(item):
-    # The long editor cuts every ~4.5 seconds, not just once per scene.
-    # Check that all expected cuts can receive different matching video IDs.
-    scenes = item["short_scenes" if SHORT else "scenes"]
-    pools = []
-    scene_numbers = []
-    for i, scene in enumerate(scenes, 1):
-        pool = footage.candidates(scene, item["topic"], "video", item["category"])
-        cuts = 1 if SHORT else max(1, math.ceil(len(scene["narration"].split()) / 2.5 / 4.5))
-        ids = {hit["id"] for _, kind, hit, _ in pool if hit.get("duration", 0) >= 4.5}
-        if len(ids) < cuts:
-            raise ValueError(f"No matching footage for scene {i}: needs {cuts} distinct clips; only {len(ids)} available")
-        pools.extend([ids] * cuts)
-        scene_numbers.extend([i] * cuts)
-    assigned = {}
-    def place(slot, visited):
-        for ident in sorted(pools[slot]):
-            if ident in visited:
-                continue
-            visited.add(ident)
-            if ident not in assigned or place(assigned[ident], visited):
-                assigned[ident] = slot
-                return True
-        return False
-    for slot in sorted(range(len(pools)), key=lambda k: len(pools[k])):
-        if not place(slot, set()):
-            raise ValueError(f"No matching footage for scene {scene_numbers[slot]}: insufficient unique clips across the film")
-    print(f"Stock plan: {len(assigned)} distinct moving clips available", flush=True)
-
-
 def main():
+
     if MODE not in ("long", "short"):
         raise RuntimeError("Invalid mode")
 
     OUTPUT.unlink(missing_ok=True)
-    jobs = get_jobs()
-    if not jobs:
-        raise RuntimeError("No unused topics in today's category: " + daily_category())
 
-    preferred = ["openai/gpt-oss-120b", "llama-3.3-70b-versatile",
-                 "openai/gpt-oss-20b", "llama-3.1-8b-instant"]
-    deadline = time.monotonic() + REQUEST_BUDGET_SECONDS
-    try:
-        available = {m.id for m in client.models.list(timeout=20).data}
-        models = [model for model in preferred if model in available]
-    except Exception as error:
-        status = getattr(error, "status_code", None)
-        if status == 401:
-            raise RuntimeError("Check GROQ_API_KEY") from error
-        if status not in (408, 429) and not (status and status >= 500) and status is not None:
-            raise
-        # A temporary discovery failure does not prove that the configured models are unavailable.
-        print("Model discovery temporarily unavailable; trying configured models", flush=True)
-        models = preferred[:]
+    available = {
+        m.id for m in client.models.list().data
+    }
+
+    models = [
+        model for model in [
+            "openai/gpt-oss-120b",
+            "llama-3.3-70b-versatile",
+            "openai/gpt-oss-20b",
+            "llama-3.1-8b-instant"
+        ]
+        if model in available
+    ]
+
     if not models:
         raise RuntimeError("No available models")
 
-    print("TrendPulse Writer", VERSION, "Mode:", MODE, "Models:", models, flush=True)
+    jobs = get_jobs()
+
+    if not jobs:
+        raise RuntimeError("No unused topics in today\'s category: " + daily_category() + ". Update the catalog; do not repeat or switch categories.")
+
+    print("TrendPulse Writer", VERSION)
+    print("Mode:", MODE)
+    print("Models:", models)
+
     attempts = 0
-    rate_retries = 0
     disabled = set()
-    cooldown = {}
-    strikes = {}
-    last_error = "no response"
+    deadline = time.monotonic() + 600
+
+    if MANUAL_TOPIC:
+        jobs = jobs * 3
+
+    feedback = ""
+
     for topic, articles in jobs:
-        if time.monotonic() >= deadline:
-            break
-        topic_start_attempts = attempts
-        stock = discover_stock(topic)
-        if stock == {}:
-            last_error = "Not enough relevant footage for " + topic
-            print("Skip before generation:", last_error, flush=True)
-            continue
-        stock_prompt = ""
-        if stock:
-            stock_prompt = (
-                "\nSTOCK-VERIFIED OVERRIDE: choose search_queries ONLY from the following exact "
-                "phrases. The counts are checked clip options; never claim availability of other visuals. "
-                "Write each scene around the visible subject of both queries; name it in the narration "
-                "and visual description. Reuse a search phrase only when needed; the footage itself "
-                "must be unique. For invisible processes explain them while showing a real observable "
-                "subject, without implying the footage directly shows a microscopic process. "
-                + json.dumps(list(stock.values()))
-            )
-        feedback = ""
-        responses = 0
-        cursor = 0
-        draft = None
-        patch_index = None
-        patch_error = ""
-        patch_count = 0
-        while attempts < MAX_REQUESTS and attempts - topic_start_attempts < 6 and rate_retries < MAX_RATE_RETRIES and (
-            responses < MAX_TOPIC_RESPONSES or (patch_index is not None and patch_count < MAX_SCENE_REPAIRS)
-        ):
-            now = time.monotonic()
-            if now >= deadline:
+
+        for model in models:
+
+            if attempts >= MAX_REQUESTS:
                 break
-            active = [m for m in models if m not in disabled]
-            if not active:
+
+            if time.monotonic() >= deadline:
                 break
-            ready = [m for m in active if cooldown.get(m, 0) <= now]
-            if not ready:
-                wait = min(cooldown.get(m, 0) for m in active) - now
-                if wait >= deadline - now:
-                    break
-                print(f"All models cooling down; retrying in {wait:.1f}s", flush=True)
-                time.sleep(max(0, wait))
+
+            if model in disabled:
                 continue
-            # Rotate after each response, but repair the same topic first.
-            order = models[cursor:] + models[:cursor]
-            model = next(m for m in order if m in ready)
-            cursor = (models.index(model) + 1) % len(models)
+
             attempts += 1
-            print("Attempt:", attempts, "Model:", model, "Topic:", topic, flush=True)
-            patching = patch_index is not None and patch_count < MAX_SCENE_REPAIRS
-            if patching:
-                current = draft["scenes"][patch_index]
-                count = len(current["narration"].split())
-                prompt = (
-                    f"Repair ONLY scene {patch_index + 1} of a documentary about {topic}. "
-                    f"Problem: {patch_error}. Return a single JSON object with narration, "
-                    "visual_description, search_queries and overlay_text, not an array or full script. "
-                    f"Keep the original narration meaning and approximate length ({count} words). "
-                    "Replace the unfilmable example with a visible, accurate natural phenomenon "
-                    "that illustrates the same point. Use two or three distinct, simple two-word "
-                    "stock searches naming concrete subjects explicitly mentioned in the narration, "
-                    "such as wet sand, desert rain, wildflower bloom, or seedlings, only if relevant. "
-                    "No unsupported numbers, generic landscape, or unrelated images. "
-                    "If closing scene, preserve the subscription cue and final question. "
-                    "When stock-verified queries are supplied, use only those exact phrases; reuse is allowed if needed because clip uniqueness is checked separately. Previously used queries: " + json.dumps([
-                        q for i, scene in enumerate(draft["scenes"]) if i != patch_index
-                        for q in scene.get("search_queries", [])
-                    ]) + "\nOriginal scene: " + json.dumps(current)
-                )
-            else:
-                prompt = make_prompt(topic, articles) + feedback
-            prompt += stock_prompt
+
+            print(
+                "Attempt:", attempts,
+                "Model:", model,
+                "Topic:", topic,
+                flush=True
+            )
+
             params = {
                 "model": model,
                 "messages": [
-                    {"role": "system", "content": "Professional documentary storyteller specializing in accurate science and audience retention. Return valid JSON only."},
-                    {"role": "user", "content": prompt},
+                    {
+                        "role": "system",
+                        "content":
+                            "Professional documentary storyteller specializing in "
+                            "audience retention and accurate science. Return valid JSON only."
+                    },
+                    {
+                        "role": "user",
+                        "content":
+                            make_prompt(topic, articles)
+                            + feedback
+                    }
                 ],
                 "temperature": 0.35,
-                "max_completion_tokens": 1200 if patching else 5000,
-                "response_format": {"type": "json_object"},
-                "timeout": max(1, min(60, deadline - time.monotonic())),
+                "max_completion_tokens": 5000,
+                "response_format": {
+                    "type": "json_object"
+                },
+                "timeout": 60
             }
+
             if model.startswith("openai/gpt-oss"):
                 params["reasoning_effort"] = "low"
 
             try:
-                response = client.chat.completions.create(**params)
-            except Exception as error:
-                status = getattr(error, "status_code", None)
-                last_error = f"{type(error).__name__} {status}"
-                print("API error:", last_error, flush=True)
-                if status == 401:
-                    raise RuntimeError("Check GROQ_API_KEY") from error
-                if status == 429:
-                    # Rejected requests do not consume the valid-generation budget.
-                    attempts -= 1
-                    rate_retries += 1
-                if status in (400, 403, 404, 422):
-                    disabled.add(model)
-                elif status in (408, 429) or (status and status >= 500) or status is None:
-                    strikes[model] = strikes.get(model, 0) + 1
-                    delay = retry_delay(error, strikes[model])
-                    cooldown[model] = time.monotonic() + delay
-                    print(f"Model cooldown: {model} for {delay:.1f}s", flush=True)
-                else:
-                    raise
-                continue
 
-            strikes[model] = 0
-            if patching:
-                patch_count += 1
-            else:
-                responses += 1
-            raw = (response.choices[0].message.content or "").strip()
-            raw = re.sub(r"^```(?:json)?\s*", "", raw)
-            raw = re.sub(r"\s*```$", "", raw)
-            try:
-                candidate = json.loads(raw)
-                if patching:
-                    if not isinstance(candidate, dict) or not all(
-                        key in candidate for key in ("narration", "visual_description", "search_queries")
-                    ):
-                        raise ValueError("Expected a single complete scene object")
-                    replacement = json.loads(json.dumps(draft))
-                    replacement["scenes"][patch_index] = candidate
-                    candidate = replacement
-                candidate = normalize_ending(candidate, topic)
-                item = validate(candidate, topic, articles, stock=stock)
-            except ValueError as error:
-                last_error = str(error)
-                print("Validation:", last_error, flush=True)
-                if patching:
-                    patch_error = last_error
-                    if patch_count >= MAX_SCENE_REPAIRS:
-                        break
-                else:
-                    feedback = repair_prompt(raw, last_error)
-                continue
-            try:
+                response = client.chat.completions.create(
+                    **params
+                )
+
+                raw = (
+                    response.choices[0]
+                    .message.content or ""
+                ).strip()
+
+                raw = re.sub(
+                    r"^```(?:json)?\s*", "", raw
+                )
+
+                raw = re.sub(
+                    r"\s*```$", "", raw
+                )
+
+                item = validate(
+                    json.loads(raw),
+                    topic,
+                    articles
+                )
+
                 preflight(item)
-                if stock:
-                    check_stock_capacity(item)
+                item["writer_model"] = model
+
+                temp = Path("scripts.tmp.json")
+
+                temp.write_text(
+                    json.dumps({
+                        "version": VERSION,
+                        "mode": MODE,
+                        "generated_at": TODAY,
+                        "selected_topics": [item]
+                    }, indent=2, ensure_ascii=False),
+                    encoding="utf-8"
+                )
+
+                temp.replace(OUTPUT)
+
+                print("=" * 50)
+                print("SUCCESS:", item["title"])
+                print("HOOK:", item["opening_hook"])
+                print("Mode:", MODE)
+                print("Scenes:", SCENE_COUNT)
+                print("API requests:", attempts)
+                print("Saved to scripts.json")
+                print("=" * 50)
+
+                return
+
             except ValueError as error:
-                last_error = str(error)
-                print("Visual preflight:", last_error, flush=True)
-                missing = re.match(r"No matching footage for scene (\d+):", last_error)
-                if missing and 1 <= int(missing.group(1)) <= SCENE_COUNT:
-                    draft = candidate
-                    patch_index = int(missing.group(1)) - 1
-                    patch_error = last_error
-                    print("Repair only scene:", patch_index + 1, flush=True)
-                    if patch_count >= MAX_SCENE_REPAIRS:
-                        break
-                else:
-                    draft = None
-                    patch_index = None
-                    feedback = repair_prompt(json.dumps(candidate), last_error)
-                continue
-            item["writer_model"] = model
-            temp = Path("scripts.tmp.json")
-            temp.write_text(json.dumps({
-                "version": VERSION, "mode": MODE, "generated_at": TODAY,
-                "selected_topics": [item]
-            }, indent=2, ensure_ascii=False), encoding="utf-8")
-            temp.replace(OUTPUT)
-            print("SUCCESS:", item["title"], "Scenes:", SCENE_COUNT,
-                  "Words:", item["short_word_count"] if SHORT else item["word_count"],
-                  "API requests:", attempts, flush=True)
-            return
 
-        if attempts >= MAX_REQUESTS or rate_retries >= MAX_RATE_RETRIES or time.monotonic() >= deadline:
-            break
-        if not any(m not in disabled and cooldown.get(m, 0) < deadline for m in models):
-            break
-        print("Moving to next unused topic after repair attempts", flush=True)
+                feedback = (
+                    "\nCorrect this error: "
+                    + str(error)
+                    + ". Count narration words before returning. "
+                    "Return a complete new JSON with all requirements satisfied."
+                )
 
-    raise RuntimeError(f"No valid script after {attempts} generation attempts and {rate_retries} rate-limit responses: {last_error}")
+                print(
+                    "Validation:", str(error),
+                    flush=True
+                )
+
+            except Exception as error:
+
+                status = getattr(
+                    error, "status_code", None
+                )
+
+                print(
+                    "API error:",
+                    type(error).__name__,
+                    status,
+                    flush=True
+                )
+
+                if status == 401:
+                    raise RuntimeError(
+                        "Check GROQ_API_KEY"
+                    )
+
+                if status in (403, 404, 429):
+                    disabled.add(model)
+
+                elif status and status >= 500:
+                    time.sleep(3)
+
+        if attempts >= MAX_REQUESTS:
+            break
+
+        if time.monotonic() >= deadline:
+            break
+
+    raise RuntimeError(
+        "No valid script after recovery attempts"
+    )
 
 
 if __name__ == "__main__":
     main()
-
 
