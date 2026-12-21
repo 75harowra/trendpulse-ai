@@ -1,5 +1,5 @@
 
-name: TrendPulse Global V10 - Smart Production
+name: Strange Earth V10 - Smart Production
 
 on:
   push:
@@ -22,8 +22,14 @@ on:
         default: ""
         type: string
 
+      check_connection:
+        description: Check YouTube connection only (never publish)
+        required: false
+        default: false
+        type: boolean
+
       publish:
-        description: Publish to TrendPulse Global after checks
+        description: Publish to Strange Earth after checks
         required: true
         default: false
         type: boolean
@@ -38,7 +44,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  connection_check:
+    if: ${{ inputs.check_connection == true || (github.event_name == 'push' && contains(github.event.head_commit.message, '[connection-check]')) }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install google-api-python-client google-auth requests
+      - name: Verify Strange Earth channel without publishing
+        env:
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          YOUTUBE_CHANNEL_ID: ${{ vars.YOUTUBE_CHANNEL_ID }}
+          YOUTUBE_CHANNEL_TITLE: Strange Earth
+          UPLOAD_CHECK_ONLY: "1"
+        run: |
+          python upload.py
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          history = json.loads(Path("upload_history.json").read_text())
+          current = json.loads(Path("youtube_titles.json").read_text())
+          known = {r.get("video_id") for r in history.values() if isinstance(r, dict) and r.get("video_id")}
+          overlap = known & set(current)
+          if not overlap:
+              raise RuntimeError("The connected channel does not match the first channel's existing upload history")
+          print("Confirmed existing channel uploads:", len(overlap))
+          PY
+
   production:
+    if: ${{ inputs.check_connection != true && !(github.event_name == 'push' && contains(github.event.head_commit.message, '[connection-check]')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
 
@@ -108,7 +148,7 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_CHANNEL_ID: ${{ vars.YOUTUBE_CHANNEL_ID }}
-          YOUTUBE_CHANNEL_TITLE: TrendPulse Global
+          YOUTUBE_CHANNEL_TITLE: Strange Earth
           UPLOAD_CHECK_ONLY: "1"
         run: python upload.py
 
@@ -391,7 +431,7 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
           YOUTUBE_CHANNEL_ID: ${{ vars.YOUTUBE_CHANNEL_ID }}
-          YOUTUBE_CHANNEL_TITLE: TrendPulse Global
+          YOUTUBE_CHANNEL_TITLE: Strange Earth
           YOUTUBE_PRIVACY: public
         run: python upload.py
 
@@ -450,7 +490,7 @@ jobs:
       - name: Production completed
         run: |
           echo "================================"
-          echo "TRENDPULSE GLOBAL V10"
+          echo "STRANGE EARTH V10"
           echo "PRODUCTION SUCCESSFUL"
           echo "Download video from Artifacts"
           if [ "$AUTO_PUBLISH" = "true" ]; then
