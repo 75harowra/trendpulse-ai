@@ -15,7 +15,7 @@ from difflib import SequenceMatcher
 from groq import Groq
 from video import preflight
 
-VERSION = "13.1 Nature Documentary Recovery"
+VERSION = "13.2 Nature Documentary Recovery"
 
 MODE = os.getenv("UPLOAD_MODE", "short").strip()
 MANUAL_TOPIC = os.getenv("VIDEO_TOPIC", "").strip()
@@ -409,7 +409,7 @@ Do not switch categories or cover unrelated topics.
 {reference_rules}
 The title must clearly name the selected subject; do not substitute another subject.
 
-Return exactly {SCENE_COUNT} scenes.
+Return exactly {SCENE_COUNT} scenes in a single JSON array named scenes. Do not stop early or omit scenes.
 Total narration: {target}.
 Count only whitespace-separated words in narration, not titles or visuals.
 {scene_budget}
@@ -772,6 +772,56 @@ def retry_delay(error, strikes):
     return min(60.0, 5.0 * 2 ** min(strikes - 1, 4)) + random.uniform(0, 1)
 
 
+# Repair formatting of the engagement cue locally instead of spending another
+# API request. Preserve the narration and keep the original strict validation.
+DESERT_QUESTIONS = {
+    "desert-bloom": "Would you rather see desert wildflowers or watch their seeds sprout?",
+    "desert-fox": "Which fennec fox adaptation would you most like to observe?",
+    "salt-flats": "Would you rather explore a salt flat before or after rain?",
+    "desert-wadi": "Would you rather explore a dry wadi or its flood-carved cliffs?",
+    "desert-scorpion": "Which desert scorpion behavior would you most like to observe?",
+    "desert-oasis": "Which oasis feature would you most like to explore?",
+    "desert-rock": "Which wind-shaped desert rock formation would you most like to explore?",
+    "sand-dunes": "Would you rather watch sand dunes from above or up close?",
+    "desert-fog": "Which desert creature using fog would you most like to observe?",
+    "desert-cactus": "Which cactus adaptation would you most like to observe?",
+}
+
+
+def normalize_ending(item, topic):
+    if not isinstance(item, dict):
+        return item
+    scenes = item.get("scenes")
+    if not isinstance(scenes, list) or len(scenes) != SCENE_COUNT:
+        return item
+    if not all(isinstance(s, dict) and isinstance(s.get("narration"), str) for s in scenes):
+        return item
+    # Delete only the exact standardized cue if repeated or misplaced.
+    original = [s["narration"] for s in scenes]
+    revised = [re.sub(re.escape(SUBSCRIBE_CUE), "", n, flags=re.I).strip() for n in original]
+    last = revised[-1]
+    sentences = re.split(r"(?<=[.!?])\s+", last)
+    question = sentences[-1] if last.endswith("?") else ""
+    if not question or norm(question) in {"what do you think", "did you enjoy the video",
+                                         "what do you think about it", "what do you think about this"}:
+        question = DESERT_QUESTIONS.get(SUBJECT_BY_TOPIC[topic], "")
+        if not question:
+            return item
+        if last.endswith("?"):
+            sentences.pop()
+        body = " ".join(sentences)
+    else:
+        body = " ".join(sentences[:-1])
+    revised[-1] = " ".join(part for part in (body, SUBSCRIBE_CUE, question) if part)
+    if any(not n for n in revised):
+        return item
+    if len(" ".join(revised).split()) > MAX_WORDS:
+        return item
+    for scene, narration in zip(scenes, revised):
+        scene["narration"] = narration
+    return item
+
+
 def repair_prompt(draft, error):
     return (
         "\nREPAIR THE PREVIOUS RESPONSE FOR THIS SAME TOPIC. "
@@ -784,7 +834,7 @@ def repair_prompt(draft, error):
         + "Remove all unsupported exact quantities rather than spelling numbers out. "
           "If title was rejected, use the exact approved topic as the title. "
           "Recount every scene and the total.\nPrevious response:\n"
-        + draft[:14000]
+        + draft[:10000]
     )
 
 
@@ -885,7 +935,7 @@ def main():
             raw = re.sub(r"^```(?:json)?\s*", "", raw)
             raw = re.sub(r"\s*```$", "", raw)
             try:
-                item = validate(json.loads(raw), topic, articles)
+                item = validate(normalize_ending(json.loads(raw), topic), topic, articles)
                 preflight(item)
             except ValueError as error:
                 last_error = str(error)
