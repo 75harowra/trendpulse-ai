@@ -415,18 +415,21 @@ def seen(day):
     return False
 
 
+APPROVED_DAYS = (1, 7)  # Octopuses and sharks only; other campaign topics are outside scope.
+
+
 def decide(event, requested, today):
     if event == "schedule":
         day = (today - START).days + 1
-        if not 1 <= day <= len(FACTS):
+        if day not in APPROVED_DAYS:
             return None
         return None if seen(day) else day
     if requested == "auto":
-        return next((day for day in range(1, len(FACTS) + 1) if not seen(day)), None)
+        return next((day for day in APPROVED_DAYS if not seen(day)), None)
     if requested not in {str(i) for i in range(1, len(FACTS) + 1)}:
         raise ValueError("Invalid campaign day")
     day = int(requested)
-    return None if seen(day) else day
+    return None if day not in APPROVED_DAYS or seen(day) else day
 
 
 def select():
@@ -472,7 +475,7 @@ def item_for(day):
     return {
         "series_id": SERIES, "series_day": day,
         "topic_id": f"{SERIES}-{day}", "topic": fact["topic"],
-        "category": "Daily Science Facts", "title": fact["title"],
+        "category": "Seas and Oceans", "title": fact["title"],
         "short_title": fact["title"], "description": description,
         "short_description": description, "hashtags": ["#Shorts", "#TrendPulseGlobal", "#WeirdFacts"] + fact["tags"],
         "thumbnail_text": fact["thumb"], "thumbnail_idea": fact["topic"],
@@ -487,7 +490,7 @@ def item_for(day):
 
 def generate():
     day = int(os.environ["DAILY_FACT_DAY"])
-    if seen(day):
+    if day not in APPROVED_DAYS or seen(day):
         raise RuntimeError("Campaign topic already produced or uploaded; refusing repeat")
     item = item_for(day)
     write_json("scripts.json", {
@@ -565,7 +568,7 @@ def main():
     parser.add_argument("command", choices=["select", "script", "normalize", "validate"])
     args = parser.parse_args()
     if args.command == "validate":
-        for day in range(1, 8):
+        for day in APPROVED_DAYS:
             item = item_for(day)
             print(day, item["short_word_count"], item["title"])
     else:

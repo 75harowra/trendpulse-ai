@@ -448,6 +448,8 @@ for metadata in sorted(
     minimum_ratio = 90 if MODE == "short" else 80
     if not (
         item.get("quality_gate_passed") is True
+        and item.get("scene_metadata_gate") is True
+        and item.get("category") in {"Space", "Seas and Oceans", "Forests", "Deserts", "Seas", "Oceans"}
         and item.get("audio_verified") is True
         and item.get("captions_added") is True
         and item.get("video_percentage", 0) >= minimum_ratio

@@ -123,7 +123,7 @@ def make_captions(words, offset, limit):
 
     captions = []
     group = []
-    maximum = 5 if MODE == "short" else 8
+    maximum = 7 if MODE == "short" else 10
 
     def flush():
 
@@ -156,8 +156,9 @@ def make_captions(words, offset, limit):
 
         if group and (
             len(group) >= maximum
-            or word["end"] - group[0]["start"] > 3.2
+            or word["end"] - group[0]["start"] > 3.8
             or word["start"] - group[-1]["end"] > 0.6
+            or len(" ".join(w["text"] for w in group) + " " + word["text"]) > (40 if MODE == "short" else 65)
         ):
             flush()
 

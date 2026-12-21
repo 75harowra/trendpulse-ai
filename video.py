@@ -12,7 +12,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-VERSION = "14.3 Branded Documentary Thumbnails"
+VERSION = "15.0 Scene Grounding"
 KEY = os.getenv("PIXABAY_API_KEY", "").strip()
 MODE = os.getenv("UPLOAD_MODE", "long").strip()
 
@@ -21,6 +21,7 @@ FPS = 30
 W, H = (1080, 1920) if SHORT else (1920, 1080)
 
 MIN_VIDEO_RATIO = 0.90 if SHORT else 0.80
+ALLOWED_CATEGORIES = {"Space", "Seas and Oceans", "Forests", "Deserts", "Seas", "Oceans"}
 MAX_BYTES = 80 * 1024 * 1024
 
 OUT = Path("videos")
@@ -348,51 +349,31 @@ def video_options(hit):
 
 
 def build_queries(scene, topic):
-    anchors = words(topic)
-    visual = str(scene.get("visual_description", ""))
-    narration = str(scene.get("narration", ""))
-
+    # No generic profiles or topic-only fallback: search the exact scene.
     raw = scene.get("search_queries", [])
-    if isinstance(raw, str):
-        raw = [raw]
-    if not isinstance(raw, list):
-        raw = []
-
+    visual = words(scene.get("visual_description", ""))
+    narration = words(scene.get("narration", ""))
     queries = []
-    required = set(anchors)
+    for query in raw if isinstance(raw, list) else []:
+        if not isinstance(query, str):
+            continue
+        q = words(query)
+        if len(q) >= 2 and q & (visual | narration):
+            queries.append(query.strip())
+    return list(dict.fromkeys(queries)), visual | narration
 
-    for query in raw[:4]:
-        if isinstance(query, str) and query.strip():
-            queries.append(query)
-            required.update(words(query))
 
-            simple = " ".join(tokens(query)[:3])
-            if simple:
-                queries.append(simple)
+GENERIC_TAGS = set("nature landscape outdoor sky water ocean sea forest desert space tree mountain animal beautiful blue green travel scenery background view aerial summer sun earth night day light road car vehicle technology".split())
+OFF_TOPIC_TAGS = set("casino gambling wallpaper cartoon car automobile vehicle highway motor engine factory industrial street city traffic".split())
 
-    scene_words = words(visual + " " + narration)
 
-    profile = []
-    for domain, items in PROFILES.items():
-        if domain in anchors:
-            profile.extend(items)
-
-    profile.sort(
-        key=lambda q: len(words(q) & scene_words),
-        reverse=True
-    )
-
-    queries.extend(profile[:5])
-
-    simple = " ".join(tokens(visual)[:3])
-    if simple:
-        queries.append(simple)
-
-    simple = " ".join(tokens(topic)[:3])
-    if simple:
-        queries.append(simple)
-
-    return list(dict.fromkeys(queries))[:12], required
+def scene_match(tags, query_words, visual, narration):
+    # Require two exact query concepts, including one non-generic concept
+    # supported by the actual scene. Metadata is not a vision model.
+    shared = tags & query_words
+    specific = shared - GENERIC_TAGS
+    return (len(shared) >= 2 and bool(specific & (visual | narration))
+            and not bool(tags & OFF_TOPIC_TAGS))
 
 
 def candidates(scene, topic, kind):
@@ -414,7 +395,7 @@ def candidates(scene, topic, kind):
 
             tags = words(hit.get("tags", ""))
 
-            if tags & {"casino", "gambling", "wallpaper", "cartoon"}:
+            if not scene_match(tags, query_words, visual, narration):
                 continue
 
             anchor = len(tags & required)
@@ -422,10 +403,7 @@ def candidates(scene, topic, kind):
             nm = len(tags & narration)
             qm = len(tags & query_words)
 
-            if not anchor or not qm:
-                continue
-
-            if not vm and not nm and qm < 2:
+            if not anchor or qm < 2:
                 continue
 
             if kind == "video":
@@ -593,24 +571,11 @@ def render_clip(path, target, frames):
         sw = stream.get("width", W)
         sh = stream.get("height", H)
 
-        if SHORT and sw / sh > 1.2:
-            filt = (
-                "split=2[bg][fg];"
-                f"[bg]scale={W}:{H}:"
-                "force_original_aspect_ratio=increase,"
-                f"crop={W}:{H},"
-                "boxblur=20:2[back];"
-                f"[fg]scale={W}:{H}:"
-                "force_original_aspect_ratio=decrease[front];"
-                "[back][front]overlay=(W-w)/2:(H-h)/2,"
-                "setsar=1,"
-            )
-        else:
-            filt = (
-                f"scale={W}:{H}:"
-                "force_original_aspect_ratio=increase,"
-                f"crop={W}:{H},setsar=1,"
-            )
+        # Full-frame crop: avoid the blurry duplicate-background effect.
+        filt = (
+            f"scale={W}:{H}:force_original_aspect_ratio=increase,"
+            f"crop={W}:{H},setsar=1,"
+        )
 
         filt += (
             f"setpts={slow}*(PTS-STARTPTS),"
@@ -769,6 +734,8 @@ def verify_final(path, expected):
 
 
 def render(index, item):
+    if item.get("category") not in ALLOWED_CATEGORIES:
+        raise RuntimeError("Outside approved nature documentary categories")
     name = f"{'short' if SHORT else 'video'}_{index}"
 
     audio = Path(f"audio/{name}.mp3")
@@ -836,7 +803,7 @@ def render(index, item):
                 1,
                 math.ceil(
                     scene_frames / FPS
-                    / (3.5 if SHORT else 4.5)
+                    / (5.0 if SHORT else 4.5)
                 )
             )
 
@@ -969,14 +936,14 @@ def render(index, item):
             f"subtitles={local_srt}:"
             "force_style='"
             "FontName=DejaVu Sans,"
-            f"FontSize={10 if SHORT else 18},"
+            f"FontSize={12 if SHORT else 18},"
             "PrimaryColour=&H00FFFFFF,"
             "OutlineColour=&H00000000,"
             f"Outline={1.3 if SHORT else 2},Shadow={0.5 if SHORT else 1},Bold=1,"
             "Alignment=2,"
             f"MarginL={25 if SHORT else 35},"
             f"MarginR={35 if SHORT else 35},"
-            f"MarginV={85 if SHORT else 25}'"
+            f"MarginV={62 if SHORT else 25}'"
         )
 
         target = OUT / f"{name}.mp4"
@@ -1045,7 +1012,8 @@ def render(index, item):
             captions_added=True,
             audio_verified=True,
             timing_method="actual_audio_duration",
-            visual_verification="keyword_multiframe_hash",
+            visual_verification="strict_scene_metadata_and_multiframe_hash",
+            scene_metadata_gate=True,
             visual_ai_verified=False
         )
 

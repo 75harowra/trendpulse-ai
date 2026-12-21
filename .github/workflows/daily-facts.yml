@@ -214,6 +214,9 @@ jobs:
 
               details = json.loads(details_file.read_text())
 
+              if not details.get("scene_metadata_gate"):
+                  raise RuntimeError("Missing strict scene metadata check")
+
               if not details.get("quality_gate_passed"):
                   raise RuntimeError("Quality gate failed")
 
