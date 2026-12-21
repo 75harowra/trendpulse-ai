@@ -1,1 +1,1 @@
-Third preview-only verification: source availability preflight, no publishing.
+Fourth preview: source-backed editorial script to isolate montage test from Groq rate limits. No publishing.
