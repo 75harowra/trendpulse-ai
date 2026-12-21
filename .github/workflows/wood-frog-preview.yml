@@ -1,0 +1,176 @@
+name: Impossible Survivors - Wood Frog 6-minute preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/wood-frog-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: wood-frog-preview-only
+  cancel-in-progress: false
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      UPLOAD_MODE: long
+      PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install requests edge-tts pillow
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - name: Produce and validate isolated wood frog preview
+        run: |
+          cat > wood_frog_preview.py <<'PY'
+          import asyncio, json, os, re, html, math, subprocess, hashlib
+          from pathlib import Path
+          import requests
+          from PIL import Image
+          import voice, video
+          
+          OUT=Path("wood-frog-preview")
+          OUT.mkdir(exist_ok=True)
+          WORK=Path("wood-frog-work")
+          WORK.mkdir(exist_ok=True)
+          SCENES=json.loads("[[\"A wood frog can survive being frozen. Its heart can stop, breathing can cease, and its body can become as still as the winter forest around it. Yet this little amphibian is not dead. It is waiting for warmth. The secret is not magic, and it is not immunity to cold. It is a remarkable system that protects living cells when ice begins to form.\",\"winter forest\",\"frost leaves\",\"ice crystals\",\"snow woodland\"],[\"This is the wood frog, a small amphibian found across much of North America. Its dark mask runs behind the eye, and its brown coloration makes it difficult to spot among fallen leaves. In northern forests, the growing season is short. Autumn can arrive quickly. For a creature whose temperature follows its surroundings, the approaching cold presents an enormous challenge.\",\"autumn forest\",\"fallen leaves\",\"forest floor\",\"woodland stream\"],[\"As autumn cools the ground, wood frogs seek shelter beneath leaf litter near the surface. The cover helps moderate conditions, but it does not keep the frog safely above freezing all winter. Snow may add insulation. Instead of escaping the cold entirely, the frog has a different strategy: it prepares its body for the moment when ice begins to take hold.\",\"autumn leaves\",\"snow forest floor\",\"frost grass\",\"winter woodland\"],[\"Freezing is dangerous because ice crystals can disrupt delicate tissues. Water moves as ice forms outside cells, drawing moisture away from them. Without protection, cells can become severely dehydrated and damaged. Blood circulation also becomes difficult when the body freezes. The remarkable thing about this frog is that it manages these dangers rather than simply preventing every part of its body from freezing.\",\"ice crystal\",\"frozen water\",\"frost macro\",\"frozen leaves\"],[\"The liver plays a starring role. When freezing begins, stored glycogen is converted into glucose, a simple sugar. Circulation helps distribute that glucose before the heart falls silent. High concentrations of this protective substance help reduce damage from dehydration and ice. The frog has turned a familiar molecule into a survival advantage, right when its tissues face their greatest threat.\",\"frost crystal\",\"ice forming water\",\"frozen pond\",\"winter forest\"],[\"A second key is the location of the ice. Much of it forms outside cells and in spaces between tissues. The cells themselves must remain protected. This is not a frog turning into a solid block of ice from end to end. It is a carefully limited freezing process, with chemical defenses helping its living tissues endure an extraordinary interruption.\",\"ice crystals macro\",\"frozen leaf\",\"frost branches\",\"winter ice\"],[\"As freezing progresses, ordinary signs of life become difficult to detect. The wood frog stops breathing and its heart stops beating. With the cold slowing biological processes, its demand for energy falls. This is a reversible dormant state, not literal death. Its survival depends on conditions remaining within limits that the frog's physiology can tolerate until temperatures rise again.\",\"snow falling\",\"winter trees\",\"frozen woodland\",\"winter frost\"],[\"Not every wood frog faces the same winter. Northern populations experience colder conditions and have adaptations that can help them endure longer or more severe freezing than populations farther south. But every frog has a limit. The strategy is impressive precisely because it is a biological balance, not an unlimited ability to survive any temperature or any length of time.\",\"snowy forest\",\"frost landscape\",\"winter branches\",\"snow woods\"],[\"When spring arrives, the environment starts to change. Meltwater appears between patches of snow, and the frog's temperature slowly increases. Ice in its tissues begins to thaw. Its heart and other vital organs recover function, and circulation resumes. Movement returns as the animal recovers. Something that looked entirely motionless can once again make its way across the forest floor.\",\"snow melting\",\"melting ice\",\"spring forest\",\"water dripping\"],[\"The timing matters. Wood frogs often breed in shallow seasonal pools, fed by snowmelt or spring rain. These wetlands may disappear later in the year. By emerging early, the frogs can take advantage of a limited opportunity to reproduce. Calls from breeding frogs fill the woodland, and a new generation begins its own journey from eggs to aquatic tadpoles and eventually life on land.\",\"forest pond\",\"spring wetland\",\"pond water\",\"woodland pool\"],[\"The wood frog has attracted scientific interest far beyond the forest. Researchers investigate how its cells tolerate dehydration, freezing and the return of circulation. These studies may help us understand how to preserve biological tissues, though a frog's adaptations cannot simply be transferred to people. For now, the animal offers a remarkable natural example of survival under conditions that would damage most vertebrates.\",\"forest creek\",\"ice thawing\",\"spring trees\",\"water drops\"],[\"In the end, this small animal survives winter through timing, chemistry and a remarkable tolerance of ice. It never needs to escape to a warmer continent. It waits beneath the leaves, then resumes its life when the seasons turn. Nature has many such extraordinary survival stories. Subscribe for more Impossible Survivors. Which part of the wood frog's freezing strategy surprised you the most?\",\"forest sunlight\",\"spring woodland\",\"pond ripples\",\"green forest\"]]")
+          SOURCES=["https://home.nps.gov/kova/learn/nature/wood-frog.htm","https://home.nps.gov/dena/learn/nature/amphibians.htm","https://home.nps.gov/gaar/learn/nature/wood-frog-page-2.htm","https://miamioh.edu/news/top-stories/2013/08/frog.html"]
+          headers={"User-Agent":"TrendPulseDocumentaryPreview/1.0 (public licensed documentary media; Wikimedia Commons)"}
+          credits=[]
+          clips=[]
+          def clean(s): return html.unescape(re.sub(r"<[^>]*>","",s or "")).strip()
+          def ff(*args): video.ff(list(map(str,args)))
+          def concat(paths,target):
+              lst=WORK/(target.stem+".txt")
+              lst.write_text("\n".join("file '"+str(x.resolve())+"'" for x in paths))
+              return lst
+          
+          async def narration():
+              tracks=[]; captions=[]
+              for i,scene in enumerate(SCENES):
+                  raw=WORK/f"voice_{i:02}.mp3"; wav=WORK/f"voice_{i:02}.wav"
+                  timing=await voice.generate_scene(scene[0],raw)
+                  length=voice.duration(raw); factor=length/29.5
+                  if not .72 <= factor <= 1.4: raise RuntimeError(f"Unnatural speech rate {factor}")
+                  ff("-i",raw,"-af",f"atempo={factor},apad","-t","30","-ar","48000","-ac","1","-c:a","pcm_s16le",wav)
+                  for word in timing:
+                      word["start"]/=factor; word["end"]/=factor
+                  captions.extend(voice.make_captions(timing,i*30,(i+1)*30))
+                  tracks.append(wav)
+              voice.save_srt(captions,OUT/"Wood_Frog_EN.srt")
+              audio=WORK/"narration.wav"
+              ff("-f","concat","-safe","0","-i",concat(tracks,audio),"-c:a","pcm_s16le",audio)
+              return audio
+          
+          def get_photos():
+              api="https://commons.wikimedia.org/w/api.php"
+              data=requests.get(api,headers=headers,params={"action":"query","generator":"categorymembers","gcmtitle":"Category:Lithobates sylvaticus","gcmtype":"file","gcmlimit":100,"prop":"imageinfo","iiprop":"url|size|mime|extmetadata","iiurlwidth":1920,"format":"json"},timeout=60).json()
+              photos=[]
+              for p in data.get("query",{}).get("pages",{}).values():
+                  title=p["title"]; low=title.lower()
+                  if not re.search(r"wood[ _-]?frog|lithobates sylvaticus|rana sylvatica",low):continue
+                  if re.search(r"snake|mosquito|eats|diagram|map|anatomy|skeleton|albino|egg|tadpole|call|illustration|museum|dead",low):continue
+                  info=p.get("imageinfo",[{}])[0]; m=info.get("extmetadata",{})
+                  lic=clean(m.get("LicenseShortName",{}).get("value",""))
+                  author=clean(m.get("Artist",{}).get("value",""))
+                  license_url=clean(m.get("LicenseUrl",{}).get("value",""))
+                  if not (lic in ("Public domain","CC0","CC0 1.0") or re.fullmatch(r"CC BY(?:-SA)? [1234]\.0",lic)):continue
+                  if not author and "Public domain" not in lic:continue
+                  if info.get("mime")!="image/jpeg" or info.get("width",0)<1280 or info.get("height",0)<720:continue
+                  photos.append((title,info,lic,author,license_url))
+              # Prefer uncropped landscape photos and permissive licenses.
+              photos.sort(key=lambda t:(("SA" in t[2]), abs(t[1]["width"]/t[1]["height"]-1.6),t[0]))
+              print("Licensed species photographs:",len(photos),flush=True)
+              return photos
+          def take_photo(photos,i):
+              while photos:
+                  title,info,lic,author,url=photos.pop(0)
+                  p=WORK/f"frog_{i}.jpg"
+                  try:
+                      r=requests.get(info.get("thumburl") or info["url"],headers=headers,timeout=45);r.raise_for_status();p.write_bytes(r.content)
+                      with Image.open(p) as im: im.verify()
+                      fp=video.fingerprint(p)
+                      if any(any((fp ^ old).bit_count()<=6 for old in row) for row in video.FINGERPRINTS):continue
+                      video.FINGERPRINTS.append([fp])
+                      return p,{"kind":"species_photo","author":author,"title":title,"page":info["descriptionurl"],"license":lic,"license_url":url,"changes":"pan, zoom, crop; archive photo of living wood frog, not a freeze image"}
+                  except Exception as e: print("Photo rejected:",str(e)[:140],flush=True)
+              raise RuntimeError("Not enough unique licensed wood frog photographs")
+          
+          def context_pool(query):
+              pool=[]
+              for hit in video.search(query,"video"):
+                  tags=video.words(hit.get("tags","")); raw=hit.get("tags","").lower()
+                  if re.search(r"ai.generated|generative|animation|cartoon|cgi|3d.render|green.screen|frog|toad|animal|person|people|city|road|car|building|tropical|ocean|beach|mountain|ski|logo|text",raw):continue
+                  if not video.words(query)<=tags:continue
+                  opts=video.video_options(hit)
+                  if not any(o["width"]>=1280 and o["width"]/o["height"]>=1.55 for o in opts):continue
+                  pool.append((len(tags & video.words(query))*100,"video",hit,query))
+              return pool
+          
+          def make_visuals():
+              photos=get_photos()
+              for i,scene in enumerate(SCENES):
+                  start=i*30
+                  p,c=take_photo(photos,i)
+                  target=WORK/f"clip_{i:02}_0.mp4"
+                  video.render_clip(p,target,180)
+                  c.update(start=start,end=start+6); credits.append(c);clips.append(target)
+                  # Each chapter uses a species photograph plus distinct real contextual environment shots.
+                  queries=scene[1:]
+                  pool=[]
+                  for q in queries:pool+=context_pool(q)
+                  for j,q in enumerate(queries,1):
+                      t=WORK/f"clip_{i:02}_{j}.mp4"
+                      specific=context_pool(q)
+                      selected=video.select_asset(specific+pool,WORK,i*5+j,6)
+                      if not selected:raise RuntimeError(f"No suitable licensed contextual footage for scene {i+1}: {q}")
+                      p,c=selected
+                      video.render_clip(p,t,180)
+                      c.update(start=start+j*6,end=start+(j+1)*6,kind="habitat_video",visual_note="Illustrative environmental footage, not footage of an actual frozen frog")
+                      credits.append(c);clips.append(t)
+                  print(f"Chapter {i+1}/12 rendered",flush=True)
+                  (OUT/"media_credits.json").write_text(json.dumps(credits,indent=2,ensure_ascii=False))
+              combined=WORK/"combined.mp4"
+              ff("-f","concat","-safe","0","-i",concat(clips,combined),"-c","copy",combined)
+              return combined
+          
+          async def main():
+              (OUT/"episode_script.json").write_text(json.dumps({"title":"Wood Frog: Frozen Alive","series":"Impossible Survivors","sources":SOURCES,"scenes":SCENES},indent=2))
+              audio=await narration()
+              combined=make_visuals()
+              # Species stills and habitat B-roll are explicitly distinguished in the finished film.
+              photo_enable="+".join(f"between(t,{i*30},{i*30+5.999})" for i in range(12))
+              habitat_enable=f"not({photo_enable})"
+              style="FontName=DejaVu Sans,FontSize=18,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,Outline=2,Shadow=1,Bold=1,Alignment=2,MarginV=25,MarginL=35,MarginR=35"
+              filt=f"drawtext=fontfile={video.FONT}:text='WOOD FROG | ARCHIVAL PHOTO':fontcolor=white:fontsize=26:borderw=2:x=35:y=35:enable='{photo_enable}',drawtext=fontfile={video.FONT}:text='HABITAT FOOTAGE | ILLUSTRATIVE':fontcolor=white:fontsize=26:borderw=2:x=35:y=35:enable='{habitat_enable}',subtitles={OUT/'Wood_Frog_EN.srt'}:force_style='{style}'"
+              target=OUT/"Impossible_Survivors_Wood_Frog_6min.mp4"
+              ff("-i",combined,"-i",audio,"-map","0:v:0","-map","1:a:0","-vf",filt,"-c:v","libx264","-preset","veryfast","-crf","20","-threads","2","-pix_fmt","yuv420p","-c:a","aac","-b:a","192k","-af","loudnorm=I=-16:TP=-1.5:LRA=11","-t","360","-movflags","+faststart",target)
+              p=video.probe(target);streams=p["streams"];v=next(x for x in streams if x["codec_type"]=="video")
+              assert (v["width"],v["height"])==(1920,1080)
+              assert abs(float(p["format"]["duration"])-360)<.1
+              assert any(x["codec_type"]=="audio" for x in streams)
+              assert len(credits)==60
+              video.verify_final(target,360)
+              (OUT/"quality_report.json").write_text(json.dumps({"duration_seconds":360,"resolution":"1920x1080","chapters":12,"unique_assets":60,"habitat_video_percent":80,"exact_species_photos":12,"actual_frozen_frog_video_verified":False,"captions":True,"note":"Real wood frog archival photographs, with explicitly labeled licensed habitat footage. No simulated freezing and no publication."},indent=2))
+              # Contact sheet for visual review.
+              ff("-i",target,"-vf","fps=1/30,scale=480:270,tile=3x4","-frames:v","1",OUT/"contact_sheet.jpg")
+              print("Verified 360-second 1080p preview; never published",flush=True)
+          asyncio.run(main())
+          
+          PY
+          python -m py_compile wood_frog_preview.py
+          python wood_frog_preview.py
+      - name: Store preview only
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: wood-frog-preview-${{ github.run_id }}
+          path: wood-frog-preview/
+          retention-days: 7
+          if-no-files-found: warn
