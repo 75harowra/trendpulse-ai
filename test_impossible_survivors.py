@@ -72,6 +72,23 @@ class SurvivorsTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             w.get_jobs()
 
+    def test_short_main_without_groq_client(self):
+        w = self.writer
+        w.main()
+        report = json.loads(Path('scripts.json').read_text())
+        self.assertEqual(report['selected_topics'][0]['writer_model'], 'curated-editorial')
+        self.assertEqual(report['selected_topics'][0]['topic_id'], 'polar-bear')
+
+    def test_all_curated_short_scripts(self):
+        w = self.writer
+        w.seen.clear()
+        w.seen_subjects.clear()
+        for topic in w.TOPICS:
+            with self.subTest(topic=topic):
+                item = w.validate(w.curated_short(topic), topic, w.REFERENCES[topic])
+                self.assertEqual(len(item['short_scenes']), 6)
+                self.assertEqual(item['series_id'], 'impossible-survivors')
+
     def test_script_validation(self):
         w = self.writer
         topic = w.TOPICS[0]

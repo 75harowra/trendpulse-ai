@@ -10,8 +10,9 @@ from datetime import datetime, timezone
 from difflib import SequenceMatcher
 from groq import Groq
 from video import preflight
+from survivor_shorts import BY_ID
 
-VERSION = "14.0 Impossible Survivors"
+VERSION = "14.1 Impossible Survivors - Curated Shorts"
 
 MODE = os.getenv("UPLOAD_MODE", "short").strip()
 MANUAL_TOPIC = os.getenv("VIDEO_TOPIC", "").strip()
@@ -27,12 +28,6 @@ CHANNEL_PROMISE = "Impossible Survivors: one animal, one extreme challenge, one 
 
 OUTPUT = Path("scripts.json")
 TODAY = datetime.now(timezone.utc).isoformat()
-
-client = Groq(
-    api_key=os.environ["GROQ_API_KEY"].strip(),
-    timeout=90,
-    max_retries=0
-)
 
 BLOCKED = re.compile(
     r"\b(stock market|stocks|investors|"
@@ -625,13 +620,74 @@ def validate(item, topic, articles):
     }
 
 
+def curated_short(topic):
+    """Build a consistent documentary from editorially prepared scenes."""
+    sid = SUBJECT_BY_TOPIC[topic]
+    _, title, thumbnail, species, narrations, visuals = BY_ID[sid]
+    return {
+        "title": title,
+        "description": narrations[0] + " " + narrations[4],
+        "thumbnail_text": thumbnail,
+        "thumbnail_idea": "Real footage of " + species,
+        "hashtags": ["#ImpossibleSurvivors", "#Wildlife", "#AnimalSurvival"],
+        "scenes": [
+            {
+                "narration": narration,
+                "visual_description": species + " " + detail,
+                "search_queries": [species, species + " " + detail],
+                "overlay_text": ""
+            }
+            for narration, detail in zip(narrations, visuals)
+        ]
+    }
+
+
+def save_script(item):
+    temp = Path("scripts.tmp.json")
+    temp.write_text(json.dumps({
+        "version": VERSION,
+        "mode": MODE,
+        "generated_at": TODAY,
+        "selected_topics": [item]
+    }, indent=2, ensure_ascii=False), encoding="utf-8")
+    temp.replace(OUTPUT)
+    print("Validated and saved:", item["title"], flush=True)
+
+
+def run_curated_short(jobs):
+    if not jobs:
+        raise RuntimeError("No unused subjects remain in the curated series")
+    errors = []
+    for topic, articles in jobs:
+        if SUBJECT_BY_TOPIC[topic] not in BY_ID:
+            continue
+        print("Curated short:", topic, flush=True)
+        try:
+            item = validate(curated_short(topic), topic, articles)
+            preflight(item)
+        except ValueError as exc:
+            print("Curated short unavailable:", str(exc), flush=True)
+            errors.append(str(exc))
+            continue
+        item["writer_model"] = "curated-editorial"
+        save_script(item)
+        return
+    raise RuntimeError("No unused curated short has sufficient matching footage: " + "; ".join(errors))
+
+
 def main():
 
     if MODE not in ("long", "short"):
         raise RuntimeError("Invalid mode")
 
     OUTPUT.unlink(missing_ok=True)
+    jobs = get_jobs()
+    if SHORT:
+        run_curated_short(jobs)
+        return
 
+    # The long format still uses the configured writer API.
+    client = Groq(api_key=os.environ["GROQ_API_KEY"].strip(), timeout=90, max_retries=0)
     available = {
         m.id for m in client.models.list().data
     }
@@ -648,8 +704,6 @@ def main():
 
     if not models:
         raise RuntimeError("No available models")
-
-    jobs = get_jobs()
 
     if not jobs:
         raise RuntimeError("No unused topics in series: " + daily_category() + ". Expand the curated catalog with reliable scientific references; never repeat or switch series.")

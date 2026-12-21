@@ -121,7 +121,7 @@ jobs:
 
       - name: Validate Python files
         run: |
-          python -m py_compile writer.py
+          python -m py_compile writer.py survivor_shorts.py
           python -m py_compile voice.py
           python -m py_compile video.py
           python -m py_compile upload.py
