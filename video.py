@@ -21,7 +21,7 @@ FPS = 30
 W, H = (1080, 1920) if SHORT else (1920, 1080)
 
 MIN_VIDEO_RATIO = 0.90 if SHORT else 0.80
-ALLOWED_CATEGORIES = {"Space", "Seas and Oceans", "Forests", "Deserts", "Seas", "Oceans"}
+ALLOWED_CATEGORIES = {"Space", "Seas and Oceans", "Forests", "Deserts", "Seas", "Oceans", "Impossible Survivors"}
 MAX_BYTES = 80 * 1024 * 1024
 
 OUT = Path("videos")
@@ -358,7 +358,7 @@ def build_queries(scene, topic):
         if not isinstance(query, str):
             continue
         q = words(query)
-        if len(q) >= 2 and q & (visual | narration):
+        if len(q) >= 1 and q & (visual | narration):
             queries.append(query.strip())
     return list(dict.fromkeys(queries)), visual | narration
 
@@ -367,20 +367,22 @@ GENERIC_TAGS = set("nature landscape outdoor sky water beautiful blue green trav
 OFF_TOPIC_TAGS = set("casino gambling wallpaper cartoon car automobile vehicle highway motor engine factory industrial street city traffic turbine airport airplane vacation umbrella figurine googly miniature craft handmade decoration whimsical toy artificial fake plastic sculpture ornament cartoon".split())
 
 
-def scene_match(tags, query_words, visual, narration):
+def scene_match(tags, query_words, visual, narration, single_species=False):
     # Require two exact query concepts, including one non-generic concept
     # supported by the actual scene. Metadata is not a vision model.
     shared = tags & query_words
     specific = query_words - GENERIC_TAGS
     # All concrete query concepts must be present in source tags;
     # broad weather/location words alone never qualify.
-    return (len(shared) >= 2 and bool(specific & (visual | narration))
+    return (len(shared) >= (1 if single_species else 2) and bool(specific & (visual | narration))
             and specific <= tags
             and len(shared) >= math.ceil(len(query_words) * 0.75)
             and not bool(tags & OFF_TOPIC_TAGS))
 
 
-def candidates(scene, topic, kind, category):
+def candidates(scene, topic, kind, category, species_pattern=None):
+    if category == "Impossible Survivors" and not species_pattern:
+        raise ValueError("Missing exact species identity for visual selection")
     queries, required = build_queries(scene, topic)
 
     visual = words(scene.get("visual_description", ""))
@@ -399,10 +401,15 @@ def candidates(scene, topic, kind, category):
 
             tags = words(hit.get("tags", ""))
             raw_tags = str(hit.get("tags", "")).lower()
+            if category == "Impossible Survivors":
+                normalized_tags = re.sub(r"[^a-z0-9]+", " ", raw_tags).strip()
+                if not re.search(species_pattern, normalized_tags, re.I):
+                    continue
             if re.search(r"\b(?:ai[- ]generated|generative ai|computer[- ]generated|3d[- ]render|cgi|green[- ]screen|chroma[- ]key|cutout|isolated|3d[- ]animation)\b", raw_tags):
                 continue
 
-            if not scene_match(tags, query_words, visual, narration):
+            single_species = (category == "Impossible Survivors" and len(query_words) == 1 and bool(re.search(species_pattern, query, re.I)))
+            if not scene_match(tags, query_words, visual, narration, single_species):
                 continue
             # A desert story cannot substitute European woodlands, beaches
             # or green countryside merely because the weather matches.
@@ -427,7 +434,7 @@ def candidates(scene, topic, kind, category):
             nm = len(tags & narration)
             qm = len(tags & query_words)
 
-            if not anchor or qm < 2:
+            if not anchor or qm < (1 if single_species else 2):
                 continue
 
             if kind == "video":
@@ -476,7 +483,7 @@ def preflight(item):
     scenes = item["short_scenes" if SHORT else "scenes"]
     pools = []
     for i, scene in enumerate(scenes, 1):
-        pool = candidates(scene, item["topic"], "video", item["category"])
+        pool = candidates(scene, item["topic"], "video", item["category"], item.get("species_pattern"))
         # Approximate spoken duration; footage must be long enough and unique.
         seconds = max(3, len(scene["narration"].split()) / 2.5) if SHORT else 4.5
         choices = {(kind, hit["id"]) for _, kind, hit, _ in pool
@@ -879,7 +886,7 @@ def render(index, item):
             end = total_frames if scene_no == len(scenes) else round(planned_scene["end_seconds"] * FPS)
             frame_count = end - planning_cursor
             parts = 1 if SHORT else max(1, math.ceil(frame_count / FPS / 4.5))
-            pool = candidates(planned_scene, topic, "video", item["category"])
+            pool = candidates(planned_scene, topic, "video", item["category"], item.get("species_pattern"))
             scene_pools.append(pool)
             for part in range(parts):
                 frames = round((part + 1) * frame_count / parts) - round(part * frame_count / parts)
@@ -954,7 +961,7 @@ def render(index, item):
 
                     if image_pool is None:
                         image_pool = candidates(
-                            scene, topic, "image", item["category"]
+                            scene, topic, "image", item["category"], item.get("species_pattern")
                         )
 
                     while True:

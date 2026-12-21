@@ -1,5 +1,5 @@
 
-name: Strange Earth V10 - Smart Production
+name: Impossible Survivors - Smart Production
 
 on:
   push:
@@ -17,7 +17,7 @@ on:
           - long
 
       topic:
-        description: Custom topic (optional)
+        description: Exact unused Impossible Survivors topic (optional)
         required: false
         default: ""
         type: string
@@ -29,7 +29,7 @@ on:
         type: boolean
 
       publish:
-        description: Publish to Strange Earth after checks
+        description: Publish to first channel after checks
         required: true
         default: false
         type: boolean
@@ -104,10 +104,6 @@ jobs:
           if [ "$GITHUB_EVENT_NAME" = "push" ] && grep -qx "writer-preview-long" .github/trendpulse-preview-request.txt; then
             MANUAL_MODE=long
           fi
-          if [ "$GITHUB_EVENT_NAME" = "push" ] && grep -qx "render-preview-294" .github/trendpulse-preview-request.txt; then
-            MANUAL_MODE=long
-            echo "RESUME_RENDER=true" >> "$GITHUB_ENV"
-          fi
           case "$MANUAL_MODE" in
             short|long) MODE="$MANUAL_MODE" ;;
             *) echo "Invalid production mode"; exit 1 ;;
@@ -129,6 +125,7 @@ jobs:
           python -m py_compile voice.py
           python -m py_compile video.py
           python -m py_compile upload.py
+          python test_impossible_survivors.py
 
       - name: Prepare production
         run: |
@@ -152,27 +149,12 @@ jobs:
           UPLOAD_CHECK_ONLY: "1"
         run: python upload.py
 
-      - name: Restore existing script and voice for render-only preview
-        if: env.RESUME_RENDER == 'true'
-        uses: actions/download-artifact@v4
-        with:
-          name: trendpulse-50749220354-1
-          run-id: 50749220354
-          github-token: ${{ github.token }}
-          path: .
-
       - name: Generate professional script
-        if: env.RESUME_RENDER != 'true'
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           VIDEO_TOPIC: ${{ inputs.topic }}
-        run: |
-          if [ "$GITHUB_EVENT_NAME" = 'push' ] && ! grep -Exq "writer-preview-(long|short)" .github/trendpulse-preview-request.txt; then
-            python editorial_preview.py
-          else
-            python writer.py
-          fi
+        run: python writer.py
 
       - name: Validate cinematic scenes
         run: |
@@ -195,6 +177,10 @@ jobs:
           expected = 6 if short else 12
 
           for item in topics:
+              if item.get("series_id") != "impossible-survivors" or item.get("category") != "Impossible Survivors":
+                  raise RuntimeError("Only Impossible Survivors scripts are allowed")
+              if not item.get("sources") or not item.get("topic_id"):
+                  raise RuntimeError("Missing curated species or source")
               scenes = item.get(key, [])
 
               if not isinstance(scenes, list):
@@ -233,7 +219,6 @@ jobs:
           PY
 
       - name: Generate cinematic voice
-        if: env.RESUME_RENDER != 'true'
         run: python voice.py
 
       - name: Produce cinematic video
@@ -277,6 +262,8 @@ jobs:
 
               details = json.loads(details_file.read_text())
 
+              if details.get("series_id") != "impossible-survivors" or details.get("topic_id") != item.get("topic_id"):
+                  raise RuntimeError("Incorrect series or animal")
               if not details.get("scene_metadata_gate"):
                   raise RuntimeError("Missing strict scene metadata check")
 
@@ -403,6 +390,7 @@ jobs:
                   "sources": item.get("sources", []),
                   "mode": mode,
                   "topic_id": item.get("topic_id"),
+                  "series_id": item.get("series_id"),
                   "status": "produced_not_published",
                   "published": False,
                   "review_required": True,
@@ -482,7 +470,7 @@ jobs:
           if git diff --cached --quiet; then
             echo "No history changes"
           else
-            git commit -m "Update TrendPulse V10 production history"
+            git commit -m "Record Impossible Survivors production history"
             git pull --rebase origin main
             git push origin HEAD:main
           fi
@@ -490,7 +478,7 @@ jobs:
       - name: Production completed
         run: |
           echo "================================"
-          echo "STRANGE EARTH V10"
+          echo "IMPOSSIBLE SURVIVORS"
           echo "PRODUCTION SUCCESSFUL"
           echo "Download video from Artifacts"
           if [ "$AUTO_PUBLISH" = "true" ]; then

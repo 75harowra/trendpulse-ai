@@ -6,13 +6,12 @@ import time
 import hashlib
 
 from pathlib import Path
-from datetime import date, datetime, timezone
-from zoneinfo import ZoneInfo
+from datetime import datetime, timezone
 from difflib import SequenceMatcher
 from groq import Groq
 from video import preflight
 
-VERSION = "13.0 Nature Documentary"
+VERSION = "14.0 Impossible Survivors"
 
 MODE = os.getenv("UPLOAD_MODE", "short").strip()
 MANUAL_TOPIC = os.getenv("VIDEO_TOPIC", "").strip()
@@ -23,11 +22,8 @@ SCENE_COUNT = 6 if SHORT else 12
 MIN_WORDS = 65 if SHORT else 300
 MAX_WORDS = 85 if SHORT else 450
 MAX_REQUESTS = 12
-SUBSCRIBE_CUE = "Subscribe for more visual discoveries."
-CHANNEL_PROMISE = (
-    "Subscribe to Strange Earth for cinematic discoveries about "
-    "space, oceans, forests and deserts."
-)
+SUBSCRIBE_CUE = "Subscribe for more Impossible Survivors."
+CHANNEL_PROMISE = "Impossible Survivors: one animal, one extreme challenge, one extraordinary survival story."
 
 OUTPUT = Path("scripts.json")
 TODAY = datetime.now(timezone.utc).isoformat()
@@ -48,115 +44,43 @@ BLOCKED = re.compile(
 )
 
 CATALOG = {
-    "Space": [
-        ("moon-craters", "Why the Moon is covered in craters", "moon.*crater|crater.*moon|lunar crater"),
-        ("saturn-rings", "What makes Saturn's rings so remarkable", "saturn.*ring|ring.*saturn"),
-        ("star-birth", "How stars are born in nebulae", "star.*born|birth of star|star formation|stellar nursery|nebula"),
-        ("mars-storms", "Why Mars has enormous dust storms", "mars.*dust|dust.*mars|martian.*storm"),
-        ("black-holes", "How black holes bend light", "black hole|event horizon"),
-        ("jupiter-storm", "Why Jupiter has a giant red storm", "jupiter.*storm|great red spot"),
-        ("comets", "How comets develop glowing tails", "comet"),
-        ("lunar-eclipse", "What causes a lunar eclipse", "lunar eclipse|moon eclipse"),
-        ("auroras", "How the northern lights form", "northern light|southern light|aurora"),
-        ("seasons", "Why Earth has seasons", "earth.*season|season.*earth|axial tilt"),
-        ("galaxy-collisions", "How galaxies collide", "galax.*colli|galax.*merg"),
-        ("supernova", "What happens when massive stars explode", "supernova|star.*explod|stellar explosion"),
-        ("venus-clouds", "Why Venus is covered in thick clouds", "venus"),
-        ("titan-lakes", "Why Titan has lakes of liquid methane", "titan.*lake|methane lake"),
-        ("europa-ice", "What lies beneath Europa's icy surface", "europa"),
-        ("mercury-temperature", "Why Mercury has extreme temperature swings", "mercury.*temperature|mercury.*heat"),
-        ("neutron-stars", "Why neutron stars are so dense", "neutron star|pulsar"),
-        ("exoplanets", "How astronomers discover exoplanets", "exoplanet|extrasolar planet"),
-    ],
-    "Seas": [
-        ("coral-reefs", "How coral reefs support marine life", "coral reef|coral ecosystem"),
-        ("jellyfish", "How jellyfish survive without a brain", "jellyfish"),
-        ("kelp", "How kelp forests shelter marine animals", "kelp|underwater forest"),
-        ("octopus", "How octopuses camouflage themselves", "octopus|octopuses|octopi"),
-        ("sea-horses", "Why male seahorses carry their young", "seahorse|sea horse"),
-        ("sea-stars", "How sea stars regenerate their arms", "sea star|starfish"),
-        ("mussels", "How mussels attach to coastal rocks", "mussel"),
-        ("sea-urchins", "How sea urchins move along the seabed", "sea urchin"),
-        ("cuttlefish", "How cuttlefish change their skin color", "cuttlefish"),
-        ("manta-rays", "How manta rays feed on plankton", "manta ray"),
-        ("red-sea", "Why the Red Sea has high salinity", "red sea"),
-        ("mediterranean", "Why the Mediterranean Sea has unusual tides", "mediterranean"),
-        ("mangroves", "How mangroves protect coastlines", "mangrove"),
-        ("sea-grass", "How seagrass meadows shelter marine life", "seagrass|sea grass"),
-        ("hermit-crabs", "Why hermit crabs look for new shells", "hermit crab"),
-        ("nudibranchs", "Why nudibranchs have vivid colors", "nudibranch|sea slug"),
-        ("sea-anemones", "How sea anemones capture food", "sea anemone"),
-        ("salt-marsh", "How coastal salt marshes withstand flooding", "salt marsh"),
-    ],
-    "Oceans": [
-        ("ocean-waves", "Why ocean waves break near the shore", "ocean wave|wave.*break|surf zone"),
-        ("humpback-whales", "How humpback whales communicate", "humpback|whale song"),
-        ("ocean-tides", "Why ocean tides rise and fall", "ocean tide|tidal range|tides rise"),
-        ("sea-turtles", "How sea turtles navigate across oceans", "sea turtle|marine turtle"),
-        ("bioluminescence", "Why some deep sea animals glow", "bioluminescen|deep sea.*glow|glowing.*deep sea"),
-        ("sharks", "How sharks sense their surroundings", "shark"),
-        ("dolphins", "How dolphins use echolocation", "dolphin"),
-        ("ocean-currents", "How ocean currents distribute heat", "ocean current|thermohaline|gulf stream"),
-        ("hydrothermal-vents", "How life survives around deep ocean hydrothermal vents", "hydrothermal vent|black smoker"),
-        ("ocean-trenches", "How ocean trenches form", "ocean trench|mariana trench"),
-        ("ocean-acidification", "Why ocean water becomes more acidic", "ocean acidification|ocean.*acidic"),
-        ("sperm-whales", "How sperm whales dive so deep", "sperm whale"),
-        ("giant-squid", "How giant squid survive in darkness", "giant squid|colossal squid"),
-        ("ocean-pressure", "Why pressure increases in the deep ocean", "ocean.*pressure|pressure.*ocean|deep sea.*pressure|water pressure"),
-        ("underwater-volcanoes", "How underwater volcanoes build new islands", "underwater volcano|submarine volcano"),
-        ("ocean-upwelling", "How upwelling brings nutrients to the ocean surface", "upwelling"),
-        ("anglerfish", "How deep sea anglerfish lure their prey", "anglerfish|angler fish"),
-        ("ocean-gyres", "How floating debris collects in ocean gyres", "ocean gyre|garbage patch"),
-    ],
-    "Forests": [
-        ("forest-water", "How tropical rainforests recycle water", "rainforest.*water|water.*rainforest|rainforest.*rain"),
-        ("redwoods", "Why redwood trees grow so tall", "redwood|sequoia"),
-        ("forest-fungi", "How fungi help forest ecosystems", "forest.*fung|fung.*forest|mycorrhiz|fungal networks"),
-        ("forest-canopy", "How forest canopies create their own habitats", "forest.*canop|canop.*forest|rainforest canopy"),
-        ("forest-woodpeckers", "How woodpeckers excavate nesting cavities", "woodpecker"),
-        ("boreal-forest", "How boreal forests survive harsh winters", "boreal|taiga"),
-        ("forest-leaf-litter", "How leaf litter becomes forest soil", "leaf litter|forest soil"),
-        ("forest-epiphytes", "How epiphytes live on trees without soil", "epiphyte"),
-        ("forest-monkeys", "How gibbons move through rainforest trees", "gibbon"),
-        ("forest-bamboo", "How bamboo forests grow so quickly", "bamboo"),
-        ("forest-owls", "How owls hunt in dark forests", "owl"),
-        ("forest-beavers", "How beavers transform woodland streams", "beaver"),
-        ("forest-squirrels", "How squirrels help trees spread their seeds", "squirrel"),
-        ("forest-ants", "How leafcutter ants farm fungi", "leafcutter|leaf cutter"),
-        ("forest-fern", "How ferns reproduce on the forest floor", "fern"),
-        ("forest-moss", "How moss retains moisture in forests", "moss"),
-        ("forest-fire", "How some forests regenerate after wildfire", "forest.*fire|wildfire|fire.*forest"),
-        ("forest-deadwood", "How fallen trees become habitats for wildlife", "deadwood|fallen tree|decaying log"),
-        ("forest-sloth", "How sloths survive in rainforest trees", "sloth"),
-        ("forest-jaguar", "How jaguars hunt in tropical forests", "jaguar"),
-        ("forest-orangutan", "How orangutans build nests in trees", "orangutan"),
-        ("forest-hornbill", "How hornbills disperse seeds across forests", "hornbill"),
-        ("forest-maple", "Why maple leaves change color in autumn", "maple.*(?:leaf|leav|tree|foliage|autumn|color)|autumn.*leav|leav.*autumn"),
-        ("forest-pine", "How pine cones protect their seeds", "pine cone|pinecone"),
-    ],
-    "Deserts": [
-        ("sand-dunes", "How wind shapes desert sand dunes", "sand dune|desert dune"),
-        ("desert-fog", "How fog supports life in the Namib Desert", "namib|desert fog"),
-        ("desert-bloom", "Why deserts bloom after rain", "desert bloom|desert.*flower"),
-        ("desert-fox", "How fennec foxes survive desert heat", "fennec"),
-        ("desert-cactus", "How cacti store water in deserts", "cact[ui]"),
-        ("salt-flats", "How desert salt flats form", "salt flat|salt pan"),
-        ("desert-wadi", "How flash floods shape desert wadis", "wadi|desert.*flash flood"),
-        ("desert-scorpion", "How desert scorpions survive extreme heat", "scorpion"),
-        ("desert-oasis", "How desert oases form", "oasi[ss]"),
-        ("desert-rock", "How wind erodes rocks in deserts", "desert.*erosion|wind erosion"),
-    ],
+    "Impossible Survivors": [
+        ("polar-bear", "How polar bears survive freezing Arctic seas", "polar bears?|ursus maritimus"),
+        ("emperor-penguin", "How emperor penguins survive Antarctic winter", "emperor penguins?|aptenodytes forsteri"),
+        ("wood-frog", "How wood frogs survive freezing winters", "wood frogs?|lithobates sylvaticus|rana sylvatica"),
+        ("arctic-fox", "How Arctic foxes survive bitter polar cold", "arctic fox(?:es)?|vulpes lagopus|alopex lagopus"),
+        ("desert-pupfish", "How desert pupfish survive hot salty springs", "desert pupfish|cyprinodon macularius"),
+        ("naked-mole-rat", "How naked mole-rats survive oxygen-starved burrows", "naked mole rats?|heterocephalus glaber"),
+        ("tardigrade", "How tardigrades survive extreme dehydration", "tardigrades?|water bears?|moss piglets?"),
+        ("african-lungfish", "How African lungfish survive when water disappears", "african lungfish(?:es)?|protopterus"),
+        ("weddell-seal", "How Weddell seals survive under Antarctic sea ice", "weddell seals?|leptonychotes weddellii"),
+        ("brine-shrimp", "How brine shrimp survive extremely salty water", "brine shrimps?|artemia franciscana"),
+        ("fennec-fox", "How fennec foxes survive desert heat", "fennec fox(?:es)?|fennecs?|vulpes zerda"),
+        ("jellyfish", "How jellyfish survive without a heart or brain", "jellyfish|jellies"),
+    ]
 }
 
-# One shared calendar day for each category, in Romania's local time.
-ROTATION = ("Forests", "Seas and Oceans", "Space", "Deserts")
-ROTATION_START = date(2026, 12, 18)
-CATALOG["Seas and Oceans"] = CATALOG.pop("Seas") + CATALOG.pop("Oceans")
+# Curated references and factual limits retained in episode metadata.
+REFERENCES = {
+    "How polar bears survive freezing Arctic seas": ("https://www.polarbearsinternational.org/polar-bears/polar-bear-facts/adaptations-characteristics/", "Two layers of fur reduce heat loss, so adult males can overheat when running. The individual hairs lack pigment and appear white through reflected light. Broad paws spread weight on sea ice. A thick layer of fat insulates the body. Polar bears still depend on their sea-ice habitat and are vulnerable to its loss."),
+    "How emperor penguins survive Antarctic winter": ("https://www.antarctica.gov.au/about-antarctica/animals/adapting-to-the-cold/", "Emperor penguins have multiple layers of feathers that insulate against the cold. Males form tight huddles during winter incubation; birds move within the huddle to reduce exposure. They survive cold and wind through insulation and collective warmth. Do not confuse them with king penguins."),
+    "How wood frogs survive freezing winters": ("https://www.nps.gov/kova/learn/nature/wood-frog.htm", "Wood frogs overwinter above ground in freezing conditions. The liver releases glucose that protects cells; ice forms outside the cells. They thaw and resume activity in spring. Do not say they are dead, completely frozen, or immune to any cold."),
+    "How Arctic foxes survive bitter polar cold": ("https://www.nps.gov/bela/learn/nature/arctic-fox.htm?fullweb=1", "Arctic foxes have thick winter coats and specialized blood circulation in their paws that protect against cold. They cross sea ice in winter seeking food, including leftovers from polar bears. Their insulation and compact bodies limit heat loss. Avoid depicting red foxes."),
+    "How desert pupfish survive hot salty springs": ("https://www.fws.gov/story/cienega-desert-oasis", "Desert pupfish tolerate unusually high water temperatures, salinity and low oxygen in desert springs; these are adaptations, not immunity. Do not claim any fish lives in boiling water. Desert pupfish still require water and have survival limits."),
+    "How naked mole-rats survive oxygen-starved burrows": ("https://pmc.ncbi.nlm.nih.gov/articles/PMC6661067/", "Crowded underground burrows can have low oxygen; naked mole-rats reduce energy turnover and can switch to fructose-based anaerobic metabolism. In experiments they recovered after limited periods of complete oxygen deprivation, not indefinitely. Clearly distinguish laboratory results from their normal burrow conditions."),
+    "How tardigrades survive extreme dehydration": ("https://www.nhm.ac.uk/discover/life-in-earths-most-extreme-environments.html", "Tardigrades can enter a dormant tun state as they dry out, slowing metabolism dramatically. In this state they can tolerate some extreme conditions and revive when rehydrated. Active tardigrades require water and they are not immortal or universally resistant. Use actual microscope footage, not cartoons."),
+    "How African lungfish survive when water disappears": ("https://www.fishbase.se/summary/FamilySummary.php?ID=552", "African lungfish can breathe air and withstand dry spells by burrowing in mud, forming a mucus cocoon, and reducing metabolism (aestivation). This is dormancy, not death or indefinite survival."),
+    "How Weddell seals survive under Antarctic sea ice": ("https://www.antarctica.gov.au/news/2014/seal-of-approval-for-dive-project/", "Weddell seals spend much of their time beneath Antarctic sea ice, which offers shelter from some predators. As air-breathing mammals they maintain access to breathing holes; they can open holes using their teeth. Do not claim that they breathe underwater or lack a need for air."),
+    "How brine shrimp survive extremely salty water": ("https://learn.genetics.utah.edu/content/gsl/artemia/", "Great Salt Lake brine shrimp thrive in salty conditions. When conditions deteriorate, females produce dormant cysts; embryos pause development inside protective shells and hatch when conditions improve. Adult shrimp are not immortal and may die during winter."),
+    "How fennec foxes survive desert heat": ("https://nationalzoo.si.edu/animals/fennec-fox", "Fennec ears dissipate body heat and help locate prey; furred paws protect against hot sand; water can be obtained from food. No unsupported temperature, and no claim that the animal can withstand all heat."),
+    "How jellyfish survive without a heart or brain": ("https://oceanservice.noaa.gov/facts/jellyfish.html", "Jellyfish lack a central brain, blood and heart; their nerve net detects stimuli and coordinates responses. Their simple body has a digestive cavity. Do not claim individual jellyfish have lived for millions of years."),
+}
+
+SERIES_ID = "impossible-survivors"
+
 
 def daily_category(day=None):
-    day = day or datetime.now(ZoneInfo("Europe/Bucharest")).date()
-    return ROTATION[(day - ROTATION_START).days % len(ROTATION)]
-
+    return "Impossible Survivors"
 
 
 CATEGORIES = {category: [row[1] for row in rows] for category, rows in CATALOG.items()}
@@ -244,6 +168,9 @@ for filename in (
                 seen.add(value)
                 seen_subjects.update(subject_ids(value))
 
+        if entry.get("topic_id") in {sid for sid, _, _ in SUBJECTS}:
+            seen_subjects.add(entry["topic_id"])
+
         if entry.get("topic") in SUBJECT_BY_TOPIC:
             seen_subjects.add(SUBJECT_BY_TOPIC[entry["topic"]])
 
@@ -326,12 +253,12 @@ def get_jobs():
             raise RuntimeError("Custom topic must belong to today\'s category: " + daily_category())
         if SUBJECT_BY_TOPIC[topic] in seen_subjects or duplicate(topic):
             raise RuntimeError("Topic already exists in production or upload history")
-        return [(topic, ())]
+        return [(topic, REFERENCES[topic])]
 
     category = daily_category()
-    print("Bucharest daily category:", category, flush=True)
+    print("Active exclusive series:", category, flush=True)
     return [
-        (topic, ())
+        (topic, REFERENCES[topic])
         for topic in CATEGORIES[category]
         if SUBJECT_BY_TOPIC[topic] not in seen_subjects and not duplicate(topic)
     ]
@@ -378,29 +305,25 @@ def make_prompt(topic, articles):
         "11-12: memorable takeaway, the five-word subscribe cue and one specific viewer question."
     )
 
-    reference_rules = ""
-    if articles:
-        url, facts = articles
-        reference_rules = (
-            "Automotive reporting: use ONLY these verified manufacturer facts for model-specific claims. "
-            "Attribute estimates to the manufacturer, state market and model year when relevant, "
-            "distinguish announcements from actual sales, and omit unverified prices or specifications. "
-            "Do not call older announcements breaking news. "
-            "Generic electric/hybrid car footage is illustrative, never imply it shows the exact model. "
-            "Use searches for relevant charging, powertrain or driving visuals. "
-            f"Official source: {url}\nVerified facts: {facts}\n"
-        )
+    if not articles:
+        raise ValueError("A curated scientific reference is required")
+    url, facts = articles
+    reference_rules = (
+        "Use ONLY these verified reference facts. Do not invent further claims. "
+        "Respect explicit limits and distinguish dormancy from death. "
+        "Do not imply all other organisms die in this environment. "
+        f"Scientific reference: {url}\nVerified facts and limits: {facts}\n"
+    )
 
     return f"""
 Create an original professional science
-documentary for Strange Earth.
+wildlife survival documentary for the recurring Impossible Survivors series.
 
 Language: natural American English.
 Topic: {topic}
 Category: {category_for(topic)}
 Mode: {MODE}
-Stay strictly within this selected subject and its daily category.
-Do not switch categories or cover unrelated topics.
+Stay on ONE selected animal and ONE extraordinary survival challenge. Never switch to a different animal, generic animal facts, plants, space, scenery, or technology. The entire story must reveal how that animal survives the challenge. Structure: extreme threat, what usually makes it dangerous, the animal's special adaptation, how it works, and its real limits. Keep the promised explanation central.
 {reference_rules}
 The title must clearly name the selected subject; do not substitute another subject.
 
@@ -422,8 +345,6 @@ Explain jargon in everyday language. No list-like lecture or filler.
    The first sentence must be 5-8 words (4-10 accepted), ending in a
    period or question mark. Name or clearly establish the subject in
    scene one. Follow with the specific puzzle the video will resolve.
-   Example for a different topic: "Male seahorses are the ones giving birth."
-   Do not copy this example unless that is the actual topic.
    Never begin with "Did you know", "Imagine a world", "In this video",
    "Welcome", "Hello", "Hi everyone", "Hey everyone", or "Have you ever wondered".
 2. Build curiosity with a real unanswered question, not a vague tease.
@@ -456,9 +377,8 @@ search queries per scene.
 Prefer simple searchable phrases
 of 2 to 5 words.
 Avoid generic background footage and unrelated technology.
-Use concrete natural subjects, habitats and observable phenomena.
-For inaccessible astronomical or deep-sea events, use clearly identified scientific visualizations rather than claiming they are authentic camera footage.
-Each query must name a concrete visible subject from the narration. Use 2-3 concrete search terms likely to appear as stock tags, not abstract concepts. Every search term describing an object or setting must appear in the actual footage metadata. Do not query climate change, generic weather or landscapes by themselves; for example, use 'desert cactus' rather than 'climate change desert fog'. Avoid speculative predictions, unsupported statistics, and named locations when exact footage is unlikely. Every scene must name a filmable subject in its narration, including the final viewer question. Every shot must illustrate the current sentence, not merely the broad category. Do not query generic landscapes, generic roads, or unrelated animals. Use two distinct query phrases naming observable objects. Do not repeat the same visual concept.
+Use real wildlife footage of the exact selected species and relevant observable behavior. Describe unseen internal biology in narration over genuine footage of that animal rather than pretending a stock clip shows internal processes. Do not depict other species or fictional/AI-generated creatures.
+Each query MUST include the selected animal's precise common name or scientific name; do not use a generic animal or habitat. Use the plain common name as one of the queries whenever it has two or more words. It may add one visible action or body part. Because the species must remain the same, queries may recur across scenes, but actual footage must never repeat. Each query must name a concrete visible subject from the narration. Use 2-3 concrete search terms likely to appear as stock tags, not abstract concepts. Every search term describing an object or setting must appear in the actual footage metadata. Do not use climate change, generic weather or standalone landscape searches. Avoid speculative predictions, unsupported statistics, and named locations when exact footage is unlikely. Every scene must relate directly to the selected animal, including the final viewer question. Every shot must illustrate the current sentence, not merely the broad category. Do not query generic landscapes, generic roads, or unrelated animals. Use two distinct query phrases naming observable objects. Do not repeat the same visual concept.
 Do not invent footage.
 
 Each scene must contain:
@@ -470,9 +390,9 @@ Each scene must contain:
 Title maximum 65 characters. Put the recognizable subject near the beginning, followed by a concrete curiosity gap or verified contrast. Avoid generic titles and redundant words such as "explained" when a stronger accurate title is possible.
 Thumbnail text 2 to 4 words: punchy, readable, and complementary to the title. Use a specific visual clue or meaningful contrast, not generic hype or the full title. Make it understandable at phone size.
 Description: open with a one-sentence viewer benefit or specific intriguing fact, followed by a concise accurate summary. Do not include an engagement request in the description: the channel invitation is added automatically.
-Provide 3 to 5 relevant hashtags.
+Provide 3 to 5 relevant hashtags including #ImpossibleSurvivors.
 
-No invented statistics. Do not include exact numerical temperatures, dates, distances, forecasts or measurements without a supplied reliable source. Use qualitative established science for evergreen topics.
+No invented statistics. Use qualitative facts supplied above; avoid exact numerical measurements or claims of unlimited survival.
 No unsupported scientific claims.
 No financial or political news.
 No military content.
@@ -513,7 +433,6 @@ def validate(item, topic, articles):
         )
 
     cleaned = []
-    used_queries = set()
 
     for i, scene in enumerate(scenes, 1):
 
@@ -536,7 +455,7 @@ def validate(item, topic, articles):
             q for q in strings(
                 scene.get("search_queries")
             )
-            if 2 <= len(q.split()) <= 7
+            if 1 <= len(q.split()) <= 7
         ][:3]
 
         if not narration or not visual:
@@ -545,17 +464,13 @@ def validate(item, topic, articles):
         if len(queries) < 2:
             raise ValueError("Missing visual queries")
 
-        fresh = [
-            q for q in queries
-            if norm(q) not in used_queries
-        ]
-
-        if len(fresh) != len(queries):
-            raise ValueError("Repeated visual queries")
-
-        used_queries.update(
-            norm(q) for q in queries
-        )
+        if len({norm(q) for q in queries}) != len(queries):
+            raise ValueError("Duplicate search queries within one scene")
+        subject = SUBJECT_BY_TOPIC[topic]
+        if any(subject_ids(q) != {subject} for q in queries):
+            raise ValueError("Every query must name the exact selected animal: " + topic)
+        if subject_ids(narration) - {subject}:
+            raise ValueError("Keep the narration focused on the selected animal")
 
         cleaned.append({
             "scene_id": i,
@@ -575,7 +490,7 @@ def validate(item, topic, articles):
 
     wc = len(script.split())
 
-    if not articles and re.search(r"\d", script):
+    if re.search(r"\d", script):
         raise ValueError("Remove unsupported numeric claims from evergreen narration")
 
     if not MIN_WORDS <= wc <= MAX_WORDS:
@@ -584,6 +499,8 @@ def validate(item, topic, articles):
         )
 
     hook = cleaned[0]["narration"]
+    if SUBJECT_BY_TOPIC[topic] not in subject_ids(hook):
+        raise ValueError("First scene must explicitly name the selected animal")
 
     opening = re.match(r"^(.+?[.!?])(?:\s|$)", hook)
     if not opening or not 4 <= len(opening.group(1).split()) <= 10:
@@ -632,7 +549,7 @@ def validate(item, topic, articles):
     )
 
     subject = SUBJECT_BY_TOPIC[topic]
-    if subject not in subject_ids(title):
+    if subject_ids(title) != {subject}:
         raise ValueError("Title must explicitly name the selected subject: " + topic)
 
     if duplicate(title) or subject in seen_subjects:
@@ -651,8 +568,8 @@ def validate(item, topic, articles):
     if CHANNEL_PROMISE.lower() not in description.lower():
         description += "\n\n" + CHANNEL_PROMISE
 
-    if articles:
-        description += "\nIllustrative footage may not show the specific model. Specifications and availability vary by market."
+    if not articles or articles != REFERENCES[topic]:
+        raise ValueError("Missing or unexpected curated scientific reference")
 
     thumbnail = " ".join(
         re.findall(
@@ -667,17 +584,7 @@ def validate(item, topic, articles):
             topic.upper().split()[:4]
         )
 
-    hashtags = strings(
-        item.get("hashtags")
-    )[:5]
-
-    if len(hashtags) < 3:
-
-        hashtags = [
-            "#Science",
-            "#" + category_for(topic).replace(" ", ""),
-            "#StrangeEarth"
-        ]
+    hashtags = list(dict.fromkeys(["#ImpossibleSurvivors", "#Wildlife", "#AnimalSurvival"] + strings(item.get("hashtags"))))[:5]
 
     keywords = list(dict.fromkeys(
         q
@@ -687,7 +594,9 @@ def validate(item, topic, articles):
 
     return {
         "topic": topic,
+        "series_id": SERIES_ID,
         "category": category_for(topic),
+        "species_pattern": next(pattern.pattern for sid, _, pattern in SUBJECTS if sid == subject),
         "topic_id": SUBJECT_BY_TOPIC[topic],
         "title": title,
         "description": description,
@@ -702,9 +611,8 @@ def validate(item, topic, articles):
         "sources": [articles[0]] if articles else [],
         "generated_at": TODAY,
         "review_required": True,
-        "content_type": "vehicle_profile" if articles else "evergreen",
-        "source_verification":
-            "manufacturer_reference_editorial_review_pending" if articles else "editorial_review_pending",
+        "content_type": "animal_survival_documentary",
+        "source_verification": "curated_scientific_reference_editorial_review_pending",
         "script": script if not SHORT else "",
         "short_script": script if SHORT else "",
         "scenes": cleaned if not SHORT else [],
@@ -744,7 +652,7 @@ def main():
     jobs = get_jobs()
 
     if not jobs:
-        raise RuntimeError("No unused topics in today\'s category: " + daily_category() + ". Update the catalog; do not repeat or switch categories.")
+        raise RuntimeError("No unused topics in series: " + daily_category() + ". Expand the curated catalog with reliable scientific references; never repeat or switch series.")
 
     print("TrendPulse Writer", VERSION)
     print("Mode:", MODE)

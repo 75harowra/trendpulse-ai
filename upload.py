@@ -144,7 +144,7 @@ def build_description(item, index, sources):
     if sources:
 
         sections.append(
-            "News sources:\n"
+            "Scientific and reference sources:\n"
             + "\n".join(sources)
         )
 
