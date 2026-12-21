@@ -1,2 +1,2 @@
-connection-check
-Verify pinned Strange Earth channel ID after successful identity check. No publishing.
+writer-preview-short
+Impossible Survivors first unused animal; preview only, no publication.
