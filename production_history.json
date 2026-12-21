@@ -934,5 +934,21 @@
     "video_id": "Jhp_GXkCuSo",
     "privacy": "public",
     "published_at": "2026-12-21T08:21:17.142853+00:00"
+  },
+  "production_2c89fd2b8179063178734b76": {
+    "topic": "How wind erodes rocks in deserts",
+    "title": "How Wind Erodes Rocks in Deserts – Sandblasting Stone Secrets",
+    "long_title": "How Wind Erodes Rocks in Deserts – Sandblasting Stone Secrets",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "topic_id": "desert-rock",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-21T08:37:09.840997+00:00",
+    "video_id": "8dhhUOF5a1E",
+    "privacy": "public",
+    "published_at": "2026-12-21T08:37:15.538572+00:00"
   }
 }
