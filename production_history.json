@@ -873,5 +873,18 @@
     "video_id": "V33Jf6xzbZI",
     "privacy": "public",
     "published_at": "2026-12-21T06:47:12.558756+00:00"
+  },
+  "production_2b341575ed769c509b4ef6ca": {
+    "topic": "Why deserts bloom after rain",
+    "title": "Why Deserts Bloom After Rain – The Hidden Life Cycle",
+    "long_title": "Why Deserts Bloom After Rain – The Hidden Life Cycle",
+    "short_title": "",
+    "sources": [],
+    "mode": "long",
+    "topic_id": "desert-bloom",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-21T07:24:41.128099+00:00"
   }
 }
