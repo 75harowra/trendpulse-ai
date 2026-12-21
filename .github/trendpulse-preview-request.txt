@@ -1,2 +1,2 @@
-writer-preview-long
-Recovery v13.4: stock-first documentary, no upload.
+render-preview-294
+Reuse run 294 script and voice. Preview only, no publishing.
