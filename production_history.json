@@ -902,5 +902,21 @@
     "video_id": "De_nVZW-OEw",
     "privacy": "public",
     "published_at": "2026-12-21T07:55:22.696233+00:00"
+  },
+  "production_08ecb4e359988c9ad8869bd7": {
+    "topic": "How flash floods shape desert wadis",
+    "title": "Flash Floods Shape Desert Wadis: Hidden Power Revealed",
+    "long_title": "",
+    "short_title": "Flash Floods Shape Desert Wadis: Hidden Power Revealed",
+    "sources": [],
+    "mode": "short",
+    "topic_id": "desert-wadi",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-21T08:01:18.377168+00:00",
+    "video_id": "cobZ6-N5fqU",
+    "privacy": "public",
+    "published_at": "2026-12-21T08:01:21.302296+00:00"
   }
 }
