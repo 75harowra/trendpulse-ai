@@ -731,7 +731,7 @@ def thumbnail(item, path, folder, index):
         _, font, lines = choice
 
     brand_font = ImageFont.truetype(FONT, 24)
-    draw.text((64, 56), "TRENDPULSE GLOBAL", font=brand_font,
+    draw.text((64, 56), "STRANGE EARTH", font=brand_font,
               fill=(235, 243, 250, 255), stroke_width=1,
               stroke_fill=(2, 8, 15, 255))
     draw.rounded_rectangle((64, 103, 169, 110), radius=3, fill=accent)
