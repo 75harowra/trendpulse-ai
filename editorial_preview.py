@@ -5,58 +5,61 @@ from pathlib import Path
 from writer import validate, duplicate, seen_subjects, SUBJECT_BY_TOPIC, TODAY, MODE, VERSION
 from video import preflight
 
-TOPIC = "Why maple leaves change color in autumn"
-SOURCE = "https://www.fs.usda.gov/media/217554"
+TOPIC = "How sharks sense their surroundings"
+SOURCE = "https://www.fisheries.noaa.gov/feature-story/sharpen-your-shark-facts"
 rows = [
   [
-    "Maple leaves hide a secret rainbow. Their brilliant autumn colors begin with an invisible chemical change.",
-    "Maple tree autumn foliage",
+    "Sharks can sense the invisible. Their world extends far beyond what their eyes can see.",
+    "Underwater shark approaching camera",
     [
-      "maple tree",
-      "autumn maple"
+      "shark underwater",
+      "shark close up",
+      "shark swimming"
     ]
   ],
   [
-    "During summer, green chlorophyll helps maple leaves capture energy from sunlight.",
-    "Green maple leaves",
+    "A powerful sense of smell guides a shark toward distant prey.",
+    "Shark cruising open water",
     [
-      "green maple",
-      "maple green leaf"
+      "shark ocean",
+      "shark cruising",
+      "reef shark"
     ]
   ],
   [
-    "As days shorten, that green pigment fades, revealing golden yellow pigments already there.",
-    "Yellow and golden maple leaves",
+    "Tiny sensory openings along its body detect vibrations from nearby movement.",
+    "Shark side profile swimming",
     [
-      "yellow maple",
-      "golden maple"
+      "shark side view",
+      "shark profile",
+      "shark fish"
     ]
   ],
   [
-    "Some maples also produce red pigments, turning their leaves fiery scarlet.",
-    "Red maple foliage",
+    "Special pores around the snout detect weak electrical signals from prey.",
+    "Shark snout and head closeup",
     [
-      "red maple leaves",
-      "scarlet maple",
-      "red maple"
+      "shark head",
+      "shark snout",
+      "shark face"
     ]
   ],
   [
-    "Eventually, the tree sheds those colorful leaves as it prepares for winter.",
-    "Falling autumn leaves",
+    "Hammerheads can even locate animals hidden beneath sand using these signals.",
+    "Hammerhead shark swimming near seabed",
     [
-      "falling leaves",
-      "autumn falling leaves",
-      "maple falling leaves"
+      "hammerhead shark",
+      "hammerhead underwater",
+      "hammerhead fish"
     ]
   ],
   [
-    "Subscribe for more visual discoveries. Which maple color would you choose?",
-    "Colorful maple canopy",
+    "Subscribe for more visual discoveries. Which shark sense surprises you most?",
+    "Shark swimming away underwater",
     [
-      "maple foliage",
-      "colorful maple",
-      "maple autumn forest"
+      "shark marine life",
+      "underwater sharks",
+      "shark diving"
     ]
   ]
 ]
@@ -65,10 +68,10 @@ if MODE != "short" or os.environ.get("AUTO_PUBLISH", "").lower() != "false" or o
 if duplicate(TOPIC) or SUBJECT_BY_TOPIC[TOPIC] in seen_subjects:
     raise RuntimeError("Topic already exists in production or upload history")
 raw = {
-    "title": "Why Maple Leaves Reveal Hidden Colors",
-    "description": "Explore the science behind maple leaves turning yellow and red in autumn.",
-    "thumbnail_text": "HIDDEN AUTUMN COLORS",
-    "hashtags": ["#Maple", "#Autumn", "#Science"],
+    "title": "Sharks Can Sense the Invisible",
+    "description": "Discover the extraordinary senses that help sharks detect prey and electrical signals in the ocean.",
+    "thumbnail_text": "SENSE THE INVISIBLE",
+    "hashtags": ["#Sharks", "#Ocean", "#Science"],
     "scenes": [{"narration": n, "visual_description": v, "search_queries": q, "overlay_text": ""} for n,v,q in rows]
 }
 item = validate(raw, TOPIC, ())
