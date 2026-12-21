@@ -280,7 +280,7 @@ channels = youtube.channels().list(
 
 expected = os.getenv(
     "YOUTUBE_CHANNEL_TITLE",
-    "TrendPulse Global"
+    "Strange Earth"
 )
 
 expected_id = os.getenv(
@@ -308,6 +308,8 @@ print(
     "Connected:",
     channel["snippet"]["title"]
 )
+print("Connected channel ID:", channel["id"], flush=True)
+print("Connected channel handle:", channel["snippet"].get("customUrl", ""), flush=True)
 
 published = set()
 used_sources = set()
