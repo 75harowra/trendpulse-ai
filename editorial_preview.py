@@ -21,9 +21,9 @@ rows = [
     "A powerful sense of smell guides a shark toward distant prey.",
     "Shark cruising open water",
     [
-      "shark ocean",
+      "reef shark",
       "shark cruising",
-      "reef shark"
+      "shark open water"
     ]
   ],
   [
@@ -31,7 +31,7 @@ rows = [
     "Shark side profile swimming",
     [
       "shark side view",
-      "shark profile",
+      "sharks swimming",
       "shark fish"
     ]
   ],
@@ -39,8 +39,8 @@ rows = [
     "Special pores around the snout detect weak electrical signals from prey.",
     "Shark swimming toward camera, illustrative view of snout",
     [
-      "great white shark",
-      "white shark",
+      "shark ocean",
+      "shark blue water",
       "shark mouth"
     ]
   ],
@@ -66,7 +66,17 @@ rows = [
 if MODE != "short" or os.environ.get("AUTO_PUBLISH", "").lower() != "false" or os.environ.get("GITHUB_EVENT_NAME") != "push":
     raise RuntimeError("Editorial fixture is preview short only")
 if duplicate(TOPIC) or SUBJECT_BY_TOPIC[TOPIC] in seen_subjects:
-    raise RuntimeError("Topic already exists in production or upload history")
+    # Explicit retake of the rejected, never-published draft only. Keep original history.
+    import writer
+    matches = [r for file in ("production_history.json", "upload_history.json")
+               if Path(file).exists()
+               for r in json.loads(Path(file).read_text()).values()
+               if isinstance(r, dict) and (r.get("topic") == TOPIC or r.get("title") == "Sharks Can Sense the Invisible")]
+    if not matches or any(r.get("published") or r.get("video_id") or r.get("status") != "produced_not_published" or r.get("visual_review") != "rejected" for r in matches):
+        raise RuntimeError("No rejected unpublished fixture eligible for preview retake")
+    writer.seen_subjects.discard(SUBJECT_BY_TOPIC[TOPIC])
+    writer.seen.discard(writer.norm(TOPIC))
+    writer.seen.discard(writer.norm("Sharks Can Sense the Invisible"))
 raw = {
     "title": "Sharks Can Sense the Invisible",
     "description": "Discover the extraordinary senses that help sharks detect prey and electrical signals in the ocean.",
