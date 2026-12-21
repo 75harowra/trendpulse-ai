@@ -94,8 +94,11 @@ jobs:
                   p=WORK/f"frog_{i}.jpg"
                   try:
                       r=requests.get(info.get("thumburl") or info["url"],headers=headers,timeout=45);r.raise_for_status();p.write_bytes(r.content)
-                      with Image.open(p) as im: im.verify()
-                      fp=video.fingerprint(p)
+                      with Image.open(p) as im:
+                          rgb=im.convert('RGB')
+                          pix=list(rgb.convert('L').resize((9,8)).getdata())
+                          fp=sum(int(pix[row*9+col]>pix[row*9+col+1])<<(row*8+col) for row in range(8) for col in range(8))
+                          rgb.save(p,format='JPEG',quality=93)
                       if any(any((fp ^ old).bit_count()<=6 for old in row) for row in video.FINGERPRINTS):continue
                       video.FINGERPRINTS.append([fp])
                       return p,{"kind":"species_photo","author":author,"title":title,"page":info["descriptionurl"],"license":lic,"license_url":url,"changes":"pan, zoom, crop; archive photo of living wood frog, not a freeze image"}
