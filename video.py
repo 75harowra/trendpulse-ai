@@ -12,7 +12,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-VERSION = "15.4 Reserved Documentary Footage"
+VERSION = "15.3 Documentary Footage"
 KEY = os.getenv("PIXABAY_API_KEY", "").strip()
 MODE = os.getenv("UPLOAD_MODE", "long").strip()
 
@@ -575,7 +575,7 @@ def select_asset(pool, folder, index, seconds):
 
         except Exception as error:
             path.unlink(missing_ok=True)
-            print("Asset rejected:", type(error).__name__, str(error)[:160], flush=True)
+            print("Asset rejected:", type(error).__name__, flush=True)
 
     return None
 
@@ -777,34 +777,6 @@ def verify_final(path, expected):
         raise RuntimeError("Audio too quiet or silent")
 
 
-def reserve_video_slots(slots):
-    """Match remaining timeline slots to distinct available media IDs.
-    Prefer scarce slots first to avoid consuming their only source early.
-    Called again after a rejection with USED excluding attempted assets.
-    """
-    eligible = []
-    for seconds, pool in slots:
-        eligible.append([
-            entry for entry in pool
-            if (entry[1], entry[2]["id"]) not in USED
-            and entry[2].get("duration", 0) >= seconds / 1.15
-        ])
-    occupied = {}
-    def place(slot, visited):
-        for entry in eligible[slot]:
-            ident = (entry[1], entry[2]["id"])
-            if ident in visited:
-                continue
-            visited.add(ident)
-            if ident not in occupied or place(occupied[ident][0], visited):
-                occupied[ident] = (slot, entry)
-                return True
-        return False
-    for slot in sorted(range(len(slots)), key=lambda n: (n != 0, len(eligible[n]), n)):
-        place(slot, set())
-    return {slot: entry for slot, entry in occupied.values()}
-
-
 def render(index, item):
     if item.get("category") not in ALLOWED_CATEGORIES:
         raise RuntimeError("Outside approved nature documentary categories")
@@ -860,23 +832,6 @@ def render(index, item):
         video_frames = 0
         image_frames = 0
 
-        # Plan against exact narrated durations before selecting any clips.
-        slot_specs = []
-        scene_pools = []
-        planning_cursor = 0
-        for scene_no, planned_scene in enumerate(scenes, 1):
-            end = total_frames if scene_no == len(scenes) else round(planned_scene["end_seconds"] * FPS)
-            frame_count = end - planning_cursor
-            parts = 1 if SHORT else max(1, math.ceil(frame_count / FPS / 4.5))
-            pool = candidates(planned_scene, topic, "video", item["category"])
-            scene_pools.append(pool)
-            for part in range(parts):
-                frames = round((part + 1) * frame_count / parts) - round(part * frame_count / parts)
-                slot_specs.append((frames / FPS, pool))
-            planning_cursor = end
-        plan = reserve_video_slots(slot_specs)
-        print(f"Timeline reservations: {len(plan)}/{len(slot_specs)} unique moving clips", flush=True)
-
         for i, scene in enumerate(scenes, 1):
             end_frame = (
                 total_frames if i == len(scenes)
@@ -892,7 +847,7 @@ def render(index, item):
 
             print(f"Scene {i}/{len(scenes)}", flush=True)
 
-            video_pool = scene_pools[i - 1]
+            video_pool = candidates(scene, topic, "video", item["category"])
             image_pool = None
 
             for part in range(count):
@@ -908,15 +863,12 @@ def render(index, item):
                 selected = None
 
                 while True:
-                    plan = reserve_video_slots(slot_specs[clip_index - 1:])
-                    reserved = plan.get(0)
-                    if reserved is None:
-                        break
-                    selected = select_asset([reserved], folder, clip_index, seconds)
+                    selected = select_asset(
+                        video_pool, folder, clip_index, seconds
+                    )
+
                     if selected is None:
-                        # The rejected candidate is excluded from all future reservations.
-                        USED.add((reserved[1], reserved[2]["id"]))
-                        continue
+                        break
 
                     path, credit = selected
 
@@ -1166,4 +1118,3 @@ def main():
 
 if __name__ == "__main__":
     main()
-
