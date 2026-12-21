@@ -1012,9 +1012,7 @@
     "status": "produced_not_published",
     "published": false,
     "review_required": true,
-    "generated_at": "2026-12-21T20:39:57.995595+00:00",
-    "visual_review": "rejected",
-    "review_notes": "Run 316 contained green-screen footage; preview rejected."
+    "generated_at": "2026-12-21T20:43:05.586656+00:00"
   },
   "production_700d541f4845dc692aac6f81__rejected_run316": {
     "topic": "How sharks sense their surroundings",
