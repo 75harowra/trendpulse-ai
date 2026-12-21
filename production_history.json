@@ -866,9 +866,12 @@
     ],
     "mode": "short",
     "topic_id": "desert-cactus",
-    "status": "produced_not_published",
-    "published": false,
-    "review_required": true,
-    "generated_at": "2026-12-21T06:40:13.330128+00:00"
+    "status": "published",
+    "published": true,
+    "review_required": false,
+    "generated_at": "2026-12-21T06:40:13.330128+00:00",
+    "video_id": "V33Jf6xzbZI",
+    "privacy": "public",
+    "published_at": "2026-12-21T06:47:12.558756+00:00"
   }
 }
