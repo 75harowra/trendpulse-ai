@@ -950,5 +950,21 @@
     "video_id": "8dhhUOF5a1E",
     "privacy": "public",
     "published_at": "2026-12-21T08:37:15.538572+00:00"
+  },
+  "production_8dc9d9aa215b308b5d098433": {
+    "topic": "How fennec foxes survive desert heat",
+    "title": "Fennec Foxes: How Tiny Ears and Burrows Beat Desert Heat",
+    "long_title": "",
+    "short_title": "Fennec Foxes: How Tiny Ears and Burrows Beat Desert Heat",
+    "sources": [],
+    "mode": "short",
+    "topic_id": "desert-fox",
+    "status": "published",
+    "published": true,
+    "review_required": true,
+    "generated_at": "2026-12-21T11:51:16.082872+00:00",
+    "video_id": "VFnjJCM9zcs",
+    "privacy": "public",
+    "published_at": "2026-12-21T11:51:18.740583+00:00"
   }
 }
