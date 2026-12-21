@@ -12,7 +12,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-VERSION = "15.2 Footage Preflight"
+VERSION = "15.3 Documentary Footage"
 KEY = os.getenv("PIXABAY_API_KEY", "").strip()
 MODE = os.getenv("UPLOAD_MODE", "long").strip()
 
@@ -364,7 +364,7 @@ def build_queries(scene, topic):
 
 
 GENERIC_TAGS = set("nature landscape outdoor sky water beautiful blue green travel scenery background view aerial summer sun earth night day light road car vehicle technology climate change weather fog mist sunrise morning sunset".split())
-OFF_TOPIC_TAGS = set("casino gambling wallpaper cartoon car automobile vehicle highway motor engine factory industrial street city traffic turbine airport airplane vacation umbrella".split())
+OFF_TOPIC_TAGS = set("casino gambling wallpaper cartoon car automobile vehicle highway motor engine factory industrial street city traffic turbine airport airplane vacation umbrella figurine googly miniature craft handmade decoration whimsical toy artificial fake plastic sculpture ornament cartoon".split())
 
 
 def scene_match(tags, query_words, visual, narration):
@@ -403,7 +403,7 @@ def candidates(scene, topic, kind, category):
                 continue
             # A desert story cannot substitute European woodlands, beaches
             # or green countryside merely because the weather matches.
-            if category == "Deserts" and tags & {"forest", "woodland", "countryside", "beach", "meadow", "snow"}:
+            if category == "Deserts" and tags & {"forest", "woodland", "countryside", "beach", "meadow", "snow", "coastline", "seashore", "ocean", "sea"}:
                 continue
             if category == "Space" and tags & {"street", "beach", "forest", "woodland"}:
                 continue
