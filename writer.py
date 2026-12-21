@@ -15,7 +15,7 @@ from difflib import SequenceMatcher
 from groq import Groq
 from video import preflight
 
-VERSION = "13.2 Nature Documentary Recovery"
+VERSION = "13.3 Scene Repair and Quota Control"
 
 MODE = os.getenv("UPLOAD_MODE", "short").strip()
 MANUAL_TOPIC = os.getenv("VIDEO_TOPIC", "").strip()
@@ -26,6 +26,8 @@ SCENE_COUNT = 6 if SHORT else 12
 MIN_WORDS = 65 if SHORT else 300
 MAX_WORDS = 85 if SHORT else 450
 MAX_REQUESTS = 12
+MAX_RATE_RETRIES = 12
+MAX_SCENE_REPAIRS = 5
 MAX_TOPIC_RESPONSES = 4
 REQUEST_BUDGET_SECONDS = 600
 SUBSCRIBE_CUE = "Subscribe for more visual discoveries."
@@ -768,8 +770,8 @@ def retry_delay(error, strikes):
             except (ValueError, TypeError, OverflowError):
                 continue
         if math.isfinite(delay):
-            return max(1.0, delay)
-    return min(60.0, 5.0 * 2 ** min(strikes - 1, 4)) + random.uniform(0, 1)
+            return max(60.0 if getattr(error, "status_code", None) == 429 else 1.0, delay)
+    return min(120.0, 60.0 * 2 ** min(strikes - 1, 2)) + random.uniform(0, 1) if getattr(error, "status_code", None) == 429 else min(60.0, 5.0 * 2 ** min(strikes - 1, 4)) + random.uniform(0, 1)
 
 
 # Repair formatting of the engagement cue locally instead of spending another
@@ -867,6 +869,7 @@ def main():
 
     print("TrendPulse Writer", VERSION, "Mode:", MODE, "Models:", models, flush=True)
     attempts = 0
+    rate_retries = 0
     disabled = set()
     cooldown = {}
     strikes = {}
@@ -875,7 +878,13 @@ def main():
         feedback = ""
         responses = 0
         cursor = 0
-        while attempts < MAX_REQUESTS and responses < MAX_TOPIC_RESPONSES:
+        draft = None
+        patch_index = None
+        patch_error = ""
+        patch_count = 0
+        while attempts < MAX_REQUESTS and rate_retries < MAX_RATE_RETRIES and (
+            responses < MAX_TOPIC_RESPONSES or (patch_index is not None and patch_count < MAX_SCENE_REPAIRS)
+        ):
             now = time.monotonic()
             if now >= deadline:
                 break
@@ -896,14 +905,36 @@ def main():
             cursor = (models.index(model) + 1) % len(models)
             attempts += 1
             print("Attempt:", attempts, "Model:", model, "Topic:", topic, flush=True)
+            patching = patch_index is not None and patch_count < MAX_SCENE_REPAIRS
+            if patching:
+                current = draft["scenes"][patch_index]
+                count = len(current["narration"].split())
+                prompt = (
+                    f"Repair ONLY scene {patch_index + 1} of a documentary about {topic}. "
+                    f"Problem: {patch_error}. Return a single JSON object with narration, "
+                    "visual_description, search_queries and overlay_text, not an array or full script. "
+                    f"Keep the original narration meaning and approximate length ({count} words). "
+                    "Replace the unfilmable example with a visible, accurate natural phenomenon "
+                    "that illustrates the same point. Use two or three distinct, simple two-word "
+                    "stock searches naming concrete subjects explicitly mentioned in the narration, "
+                    "such as wet sand, desert rain, wildflower bloom, or seedlings, only if relevant. "
+                    "No unsupported numbers, generic landscape, or unrelated images. "
+                    "If closing scene, preserve the subscription cue and final question. "
+                    "Avoid these previously used queries: " + json.dumps([
+                        q for i, scene in enumerate(draft["scenes"]) if i != patch_index
+                        for q in scene.get("search_queries", [])
+                    ]) + "\nOriginal scene: " + json.dumps(current)
+                )
+            else:
+                prompt = make_prompt(topic, articles) + feedback
             params = {
                 "model": model,
                 "messages": [
                     {"role": "system", "content": "Professional documentary storyteller specializing in accurate science and audience retention. Return valid JSON only."},
-                    {"role": "user", "content": make_prompt(topic, articles) + feedback},
+                    {"role": "user", "content": prompt},
                 ],
                 "temperature": 0.35,
-                "max_completion_tokens": 5000,
+                "max_completion_tokens": 1200 if patching else 5000,
                 "response_format": {"type": "json_object"},
                 "timeout": max(1, min(60, deadline - time.monotonic())),
             }
@@ -918,6 +949,10 @@ def main():
                 print("API error:", last_error, flush=True)
                 if status == 401:
                     raise RuntimeError("Check GROQ_API_KEY") from error
+                if status == 429:
+                    # Rejected requests do not consume the valid-generation budget.
+                    attempts -= 1
+                    rate_retries += 1
                 if status in (400, 403, 404, 422):
                     disabled.add(model)
                 elif status in (408, 429) or (status and status >= 500) or status is None:
@@ -930,17 +965,52 @@ def main():
                 continue
 
             strikes[model] = 0
-            responses += 1
+            if patching:
+                patch_count += 1
+            else:
+                responses += 1
             raw = (response.choices[0].message.content or "").strip()
             raw = re.sub(r"^```(?:json)?\s*", "", raw)
             raw = re.sub(r"\s*```$", "", raw)
             try:
-                item = validate(normalize_ending(json.loads(raw), topic), topic, articles)
-                preflight(item)
+                candidate = json.loads(raw)
+                if patching:
+                    if not isinstance(candidate, dict) or not all(
+                        key in candidate for key in ("narration", "visual_description", "search_queries")
+                    ):
+                        raise ValueError("Expected a single complete scene object")
+                    replacement = json.loads(json.dumps(draft))
+                    replacement["scenes"][patch_index] = candidate
+                    candidate = replacement
+                candidate = normalize_ending(candidate, topic)
+                item = validate(candidate, topic, articles)
             except ValueError as error:
                 last_error = str(error)
                 print("Validation:", last_error, flush=True)
-                feedback = repair_prompt(raw, last_error)
+                if patching:
+                    patch_error = last_error
+                    if patch_count >= MAX_SCENE_REPAIRS:
+                        break
+                else:
+                    feedback = repair_prompt(raw, last_error)
+                continue
+            try:
+                preflight(item)
+            except ValueError as error:
+                last_error = str(error)
+                print("Visual preflight:", last_error, flush=True)
+                missing = re.match(r"No matching footage for scene (\d+):", last_error)
+                if missing and 1 <= int(missing.group(1)) <= SCENE_COUNT:
+                    draft = candidate
+                    patch_index = int(missing.group(1)) - 1
+                    patch_error = last_error
+                    print("Repair only scene:", patch_index + 1, flush=True)
+                    if patch_count >= MAX_SCENE_REPAIRS:
+                        break
+                else:
+                    draft = None
+                    patch_index = None
+                    feedback = repair_prompt(json.dumps(candidate), last_error)
                 continue
             item["writer_model"] = model
             temp = Path("scripts.tmp.json")
@@ -954,15 +1024,16 @@ def main():
                   "API requests:", attempts, flush=True)
             return
 
-        if attempts >= MAX_REQUESTS or time.monotonic() >= deadline:
+        if attempts >= MAX_REQUESTS or rate_retries >= MAX_RATE_RETRIES or time.monotonic() >= deadline:
             break
         if not any(m not in disabled and cooldown.get(m, 0) < deadline for m in models):
             break
         print("Moving to next unused topic after repair attempts", flush=True)
 
-    raise RuntimeError(f"No valid script after {attempts} API requests: {last_error}")
+    raise RuntimeError(f"No valid script after {attempts} generation attempts and {rate_retries} rate-limit responses: {last_error}")
 
 
 if __name__ == "__main__":
     main()
+
 
