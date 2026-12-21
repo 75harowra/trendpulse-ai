@@ -5,61 +5,58 @@ from pathlib import Path
 from writer import validate, duplicate, seen_subjects, SUBJECT_BY_TOPIC, TODAY, MODE, VERSION
 from video import preflight
 
-TOPIC = "How desert scorpions survive extreme heat"
-SOURCE = "https://desertmuseum.org/books/nhsd_scorpions_new.php"
+TOPIC = "Why maple leaves change color in autumn"
+SOURCE = "https://www.fs.usda.gov/media/217554"
 rows = [
   [
-    "Desert scorpions avoid the daytime heat. Their secret is a life spent mostly in hiding.",
-    "Desert scorpion on sand",
+    "Maple leaves hide a secret rainbow. Their brilliant autumn colors begin with an invisible chemical change.",
+    "Maple tree autumn foliage",
     [
-      "desert scorpion",
-      "scorpion sand",
-      "scorpion animal"
+      "maple tree",
+      "autumn maple"
     ]
   ],
   [
-    "Many shelter beneath rocks, protected from the relentless sun above the desert.",
-    "Rocky desert terrain",
+    "During summer, green chlorophyll helps maple leaves capture energy from sunlight.",
+    "Green maple leaves",
     [
-      "desert rocks",
-      "rocky desert",
-      "arid rocks"
+      "green maple",
+      "maple green leaf"
     ]
   ],
   [
-    "Some burrow into dry sandy ground, away from the exposed surface.",
-    "Arid desert sand and ground",
+    "As days shorten, that green pigment fades, revealing golden yellow pigments already there.",
+    "Yellow and golden maple leaves",
     [
-      "desert sand",
-      "sandy desert",
-      "arid ground"
+      "yellow maple",
+      "golden maple"
     ]
   ],
   [
-    "After sunset the desert cools, and scorpions venture out to hunt.",
-    "Desert sunset and dusk",
+    "Some maples also produce red pigments, turning their leaves fiery scarlet.",
+    "Red maple foliage",
     [
-      "desert sunset",
-      "desert dusk",
-      "desert night"
+      "red maple leaves",
+      "scarlet maple",
+      "red maple"
     ]
   ],
   [
-    "A scorpion's pincers hold prey, while its curved tail carries venom.",
-    "Scorpion pincers and curved tail",
+    "Eventually, the tree sheds those colorful leaves as it prepares for winter.",
+    "Falling autumn leaves",
     [
-      "scorpion pincers",
-      "scorpion tail",
-      "scorpion claws"
+      "falling leaves",
+      "autumn falling leaves",
+      "maple falling leaves"
     ]
   ],
   [
-    "Subscribe for more visual discoveries. Which scorpion adaptation surprises you most?",
-    "Scorpion macro view",
+    "Subscribe for more visual discoveries. Which maple color would you choose?",
+    "Colorful maple canopy",
     [
-      "scorpion macro",
-      "scorpion closeup",
-      "scorpion arachnid"
+      "maple foliage",
+      "colorful maple",
+      "maple autumn forest"
     ]
   ]
 ]
@@ -68,10 +65,10 @@ if MODE != "short" or os.environ.get("AUTO_PUBLISH", "").lower() != "false" or o
 if duplicate(TOPIC) or SUBJECT_BY_TOPIC[TOPIC] in seen_subjects:
     raise RuntimeError("Topic already exists in production or upload history")
 raw = {
-    "title": "Desert Scorpions: Surviving the Heat",
-    "description": "Discover how desert scorpions avoid the heat, shelter beneath rocks or underground, and hunt after dark.",
-    "thumbnail_text": "DESERT NIGHT HUNTER",
-    "hashtags": ["#Scorpion", "#Desert", "#Science"],
+    "title": "Why Maple Leaves Reveal Hidden Colors",
+    "description": "Explore the science behind maple leaves turning yellow and red in autumn.",
+    "thumbnail_text": "HIDDEN AUTUMN COLORS",
+    "hashtags": ["#Maple", "#Autumn", "#Science"],
     "scenes": [{"narration": n, "visual_description": v, "search_queries": q, "overlay_text": ""} for n,v,q in rows]
 }
 item = validate(raw, TOPIC, ())
