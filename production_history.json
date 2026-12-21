@@ -1012,6 +1012,26 @@
     "status": "produced_not_published",
     "published": false,
     "review_required": true,
-    "generated_at": "2026-12-21T20:39:57.995595+00:00"
+    "generated_at": "2026-12-21T20:39:57.995595+00:00",
+    "visual_review": "rejected",
+    "review_notes": "Run 316 contained green-screen footage; preview rejected."
+  },
+  "production_700d541f4845dc692aac6f81__rejected_run316": {
+    "topic": "How sharks sense their surroundings",
+    "title": "Sharks Can Sense the Invisible",
+    "long_title": "",
+    "short_title": "Sharks Can Sense the Invisible",
+    "sources": [
+      "https://www.fisheries.noaa.gov/feature-story/sharpen-your-shark-facts"
+    ],
+    "mode": "short",
+    "topic_id": "sharks",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-21T20:39:57.995595+00:00",
+    "visual_review": "rejected",
+    "review_notes": "Run 316 contained green-screen footage; preview rejected.",
+    "run_number": 316
   }
 }
