@@ -107,6 +107,7 @@ jobs:
       - name: Generate professional script
         env:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           VIDEO_TOPIC: ${{ inputs.topic }}
         run: python writer.py
 

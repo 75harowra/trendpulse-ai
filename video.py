@@ -12,7 +12,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-VERSION = "15.1 Strict Scene Grounding"
+VERSION = "15.2 Footage Preflight"
 KEY = os.getenv("PIXABAY_API_KEY", "").strip()
 MODE = os.getenv("UPLOAD_MODE", "long").strip()
 
@@ -458,6 +458,37 @@ def candidates(scene, topic, kind, category):
     )
 
 
+def preflight(item):
+    """Check stock availability before committing to a script and narration."""
+    if not KEY:
+        raise RuntimeError("Missing PIXABAY_API_KEY for visual preflight")
+    scenes = item["short_scenes" if SHORT else "scenes"]
+    pools = []
+    for i, scene in enumerate(scenes, 1):
+        pool = candidates(scene, item["topic"], "video", item["category"])
+        # Approximate spoken duration; footage must be long enough and unique.
+        seconds = max(3, len(scene["narration"].split()) / 2.5) if SHORT else 4.5
+        choices = {(kind, hit["id"]) for _, kind, hit, _ in pool
+                   if hit.get("duration", 0) >= seconds / 1.15}
+        if not choices:
+            raise ValueError(f"No matching footage for scene {i}: " + str(scene["search_queries"]))
+        pools.append(choices)
+    assignment = {}
+    def assign(index, visited):
+        for asset in sorted(pools[index]):
+            if asset in visited:
+                continue
+            visited.add(asset)
+            if asset not in assignment or assign(assignment[asset], visited):
+                assignment[asset] = index
+                return True
+        return False
+    for index in sorted(range(len(pools)), key=lambda n: len(pools[n])):
+        if not assign(index, set()):
+            raise ValueError("Not enough unique relevant footage for this script")
+    print("Preflight passed: distinct matching stock clips for all scenes", flush=True)
+
+
 def select_asset(pool, folder, index, seconds):
     for score, kind, hit, query in pool:
         ident = (kind, hit.get("id"))
@@ -812,13 +843,7 @@ def render(index, item):
             if scene_frames <= 0:
                 raise RuntimeError("Invalid scene length")
 
-            count = max(
-                1,
-                math.ceil(
-                    scene_frames / FPS
-                    / (5.0 if SHORT else 4.5)
-                )
-            )
+            count = 1 if SHORT else max(1, math.ceil(scene_frames / FPS / 4.5))
 
             print(f"Scene {i}/{len(scenes)}", flush=True)
 

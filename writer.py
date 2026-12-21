@@ -10,6 +10,7 @@ from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 from difflib import SequenceMatcher
 from groq import Groq
+from video import preflight
 
 VERSION = "13.0 Nature Documentary"
 
@@ -471,7 +472,7 @@ Thumbnail text 2 to 4 words: punchy, readable, and complementary to the title. U
 Description: open with a one-sentence viewer benefit or specific intriguing fact, followed by a concise accurate summary. Do not include an engagement request in the description: the channel invitation is added automatically.
 Provide 3 to 5 relevant hashtags.
 
-No invented statistics.
+No invented statistics. Do not include exact numerical temperatures, dates, distances, forecasts or measurements without a supplied reliable source. Use qualitative established science for evergreen topics.
 No unsupported scientific claims.
 No financial or political news.
 No military content.
@@ -573,6 +574,9 @@ def validate(item, topic, articles):
     )
 
     wc = len(script.split())
+
+    if not articles and re.search(r"\d", script):
+        raise ValueError("Remove unsupported numeric claims from evergreen narration")
 
     if not MIN_WORDS <= wc <= MAX_WORDS:
         raise ValueError(
@@ -829,6 +833,7 @@ def main():
                     articles
                 )
 
+                preflight(item)
                 item["writer_model"] = model
 
                 temp = Path("scripts.tmp.json")
