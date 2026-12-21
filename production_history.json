@@ -855,5 +855,20 @@
     "published": false,
     "review_required": true,
     "generated_at": "2026-12-21T06:27:39.818941+00:00"
+  },
+  "production_44c7f89728d3f27e56e81325": {
+    "topic": "How cacti store water in deserts",
+    "title": "Cacti: How Desert Plants Store Water",
+    "long_title": "",
+    "short_title": "Cacti: How Desert Plants Store Water",
+    "sources": [
+      "https://www.desertmuseum.org/center/edu/docs/3-5_discovery_quest_game.pdf"
+    ],
+    "mode": "short",
+    "topic_id": "desert-cactus",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-21T06:35:52.859499+00:00"
   }
 }
