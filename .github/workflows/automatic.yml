@@ -128,7 +128,7 @@ jobs:
           PIXABAY_API_KEY: ${{ secrets.PIXABAY_API_KEY }}
           VIDEO_TOPIC: ${{ inputs.topic }}
         run: |
-          if [ "$GITHUB_EVENT_NAME" = 'push' ] && ! grep -qx "writer-preview-long" .github/trendpulse-preview-request.txt; then
+          if [ "$GITHUB_EVENT_NAME" = 'push' ] && ! grep -Exq "writer-preview-(long|short)" .github/trendpulse-preview-request.txt; then
             python editorial_preview.py
           else
             python writer.py

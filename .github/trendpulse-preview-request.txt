@@ -1,2 +1,2 @@
-render-preview-294
-Reuse run 294 script and voice. Preview only, no publishing.
+writer-preview-short
+Request new preview only; never publish from push.

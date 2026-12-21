@@ -153,6 +153,7 @@ CATALOG = {
         ("desert-scorpion", "How desert scorpions survive extreme heat", "scorpion"),
         ("desert-oasis", "How desert oases form", "oasis|oases"),
         ("desert-rock", "How wind erodes rocks in deserts", "desert.*erosion|wind erosion|wind.*erodes.*rocks.*desert"),
+        ("desert-sandstorm", "How desert sandstorms form", "sandstorm|sand storm|dust storm|haboob"),
     ],
 }
 
@@ -856,6 +857,7 @@ DESERT_STOCK = {
                    "salt pan", "salt landscape", "white salt", "salt evaporation", "salt water"],
     "desert-wadi": ["desert canyon", "dry riverbed", "desert river", "wadi canyon",
                    "flash flood", "rocky canyon", "sandstone canyon", "desert rocks"],
+    "desert-sandstorm": ["desert sandstorm", "sandstorm", "desert dust storm", "dust storm", "blowing desert sand", "wind sand dunes", "desert wind"],
     "desert-scorpion": ["desert scorpion", "scorpion sand", "scorpion closeup",
                         "scorpion macro", "scorpion night", "scorpion rocks"],
     "desert-oasis": ["desert oasis", "oasis palm", "desert palm", "oasis water",
