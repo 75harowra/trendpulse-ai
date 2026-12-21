@@ -4,6 +4,9 @@ import json
 import re
 import time
 import hashlib
+import math
+import random
+from email.utils import parsedate_to_datetime
 
 from pathlib import Path
 from datetime import date, datetime, timezone
@@ -12,7 +15,7 @@ from difflib import SequenceMatcher
 from groq import Groq
 from video import preflight
 
-VERSION = "13.0 Nature Documentary"
+VERSION = "13.1 Nature Documentary Recovery"
 
 MODE = os.getenv("UPLOAD_MODE", "short").strip()
 MANUAL_TOPIC = os.getenv("VIDEO_TOPIC", "").strip()
@@ -23,6 +26,8 @@ SCENE_COUNT = 6 if SHORT else 12
 MIN_WORDS = 65 if SHORT else 300
 MAX_WORDS = 85 if SHORT else 450
 MAX_REQUESTS = 12
+MAX_TOPIC_RESPONSES = 4
+REQUEST_BUDGET_SECONDS = 600
 SUBSCRIBE_CUE = "Subscribe for more visual discoveries."
 CHANNEL_PROMISE = (
     "Subscribe to TrendPulse Global for cinematic discoveries about "
@@ -137,14 +142,14 @@ CATALOG = {
     "Deserts": [
         ("sand-dunes", "How wind shapes desert sand dunes", "sand dune|desert dune"),
         ("desert-fog", "How fog supports life in the Namib Desert", "namib|desert fog"),
-        ("desert-bloom", "Why deserts bloom after rain", "desert bloom|desert.*flower"),
+        ("desert-bloom", "Why deserts bloom after rain", "deserts?.*bloom|bloom.*deserts?|deserts?.*flower|wildflower.*desert"),
         ("desert-fox", "How fennec foxes survive desert heat", "fennec"),
         ("desert-cactus", "How cacti store water in deserts", "cact[ui]"),
         ("salt-flats", "How desert salt flats form", "salt flat|salt pan"),
         ("desert-wadi", "How flash floods shape desert wadis", "wadi|desert.*flash flood"),
         ("desert-scorpion", "How desert scorpions survive extreme heat", "scorpion"),
-        ("desert-oasis", "How desert oases form", "oasi[ss]"),
-        ("desert-rock", "How wind erodes rocks in deserts", "desert.*erosion|wind erosion"),
+        ("desert-oasis", "How desert oases form", "oasis|oases"),
+        ("desert-rock", "How wind erodes rocks in deserts", "desert.*erosion|wind erosion|wind.*erodes.*rocks.*desert"),
     ],
 }
 
@@ -472,7 +477,7 @@ Thumbnail text 2 to 4 words: punchy, readable, and complementary to the title. U
 Description: open with a one-sentence viewer benefit or specific intriguing fact, followed by a concise accurate summary. Do not include an engagement request in the description: the channel invitation is added automatically.
 Provide 3 to 5 relevant hashtags.
 
-No invented statistics. Do not include exact numerical temperatures, dates, distances, forecasts or measurements without a supplied reliable source. Use qualitative established science for evergreen topics.
+No invented statistics. For evergreen topics without supplied facts, do not use digits, percentages, dates, or exact quantities (including numbers written in words) in narration, title, description, or on-screen text. Describe mechanisms qualitatively instead. Use established science and avoid replacing an unsupported figure with a spelled-out figure.
 No unsupported scientific claims.
 No financial or political news.
 No military content.
@@ -495,6 +500,27 @@ def shorten(text, maximum):
         return text
 
     return text[:maximum].rsplit(" ", 1)[0]
+
+
+
+# There are no supplied source facts for the evergreen documentary catalog.
+# Reject digits and common spelled-out measurements, not merely invented URLs.
+# This is a conservative screening rule, not scientific fact verification.
+NUMBER_WORD = (
+    r"(?:zero|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|"
+    r"thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty|"
+    r"thirty|forty|fifty|sixty|seventy|eighty|ninety|hundred|thousand|million|billion|trillion)"
+)
+MEASUREMENT = re.compile(
+    r"\b" + NUMBER_WORD + r"(?:[\s-]+(?:and|" + NUMBER_WORD + r"))*\s+"
+    r"(?:percent|degrees?|meters?|metres?|kilometers?|kilometres?|centimeters?|"
+    r"millimeters?|miles?|feet|foot|inches?|grams?|kilograms?|pounds?|tons?|"
+    r"tonnes?|liters?|litres?|seconds?|minutes?|hours?|days?|weeks?|months?|years?)\b",
+    re.I,
+)
+
+def unsupported_number(value):
+    return bool(re.search(r"\d", value) or MEASUREMENT.search(value))
 
 
 def validate(item, topic, articles):
@@ -575,8 +601,17 @@ def validate(item, topic, articles):
 
     wc = len(script.split())
 
-    if not articles and re.search(r"\d", script):
-        raise ValueError("Remove unsupported numeric claims from evergreen narration")
+    if not articles:
+        public_texts = [script, str(item.get("title", "")),
+                        str(item.get("description", "")), str(item.get("thumbnail_text", ""))]
+        public_texts += [scene["overlay_text"] for scene in cleaned]
+        for public_text in public_texts:
+            if unsupported_number(public_text):
+                raise ValueError(
+                    "Remove unsupported numeric claims from narration and public text; "
+                    "replace exact quantities (including spelled-out measurements) "
+                    "with qualitative explanations"
+                )
 
     if not MIN_WORDS <= wc <= MAX_WORDS:
         raise ValueError(
@@ -717,197 +752,165 @@ def validate(item, topic, articles):
     }
 
 
-def main():
 
+def retry_delay(error, strikes):
+    """Honor provider Retry-After (seconds or HTTP date); otherwise back off."""
+    headers = getattr(getattr(error, "response", None), "headers", {}) or {}
+    for key in ("retry-after-ms", "retry-after"):
+        value = headers.get(key)
+        if value is None:
+            continue
+        try:
+            delay = float(value) / (1000 if key == "retry-after-ms" else 1)
+        except (ValueError, TypeError):
+            try:
+                delay = parsedate_to_datetime(value).timestamp() - time.time()
+            except (ValueError, TypeError, OverflowError):
+                continue
+        if math.isfinite(delay):
+            return max(1.0, delay)
+    return min(60.0, 5.0 * 2 ** min(strikes - 1, 4)) + random.uniform(0, 1)
+
+
+def repair_prompt(draft, error):
+    return (
+        "\nREPAIR THE PREVIOUS RESPONSE FOR THIS SAME TOPIC. "
+        "Return the entire corrected JSON, not an explanation. "
+        "Keep accurate details and matching visual queries.\n"
+        f"Validation error: {error}\n"
+        f"Required: {SCENE_COUNT} scenes, {MIN_WORDS}-{MAX_WORDS} narration words. "
+        + ("Target 12-13 words per scene on average. " if SHORT else
+           "Target 30-33 narration words IN EACH of the twelve scenes; expand explanations, not filler. ")
+        + "Remove all unsupported exact quantities rather than spelling numbers out. "
+          "If title was rejected, use the exact approved topic as the title. "
+          "Recount every scene and the total.\nPrevious response:\n"
+        + draft[:14000]
+    )
+
+
+def main():
     if MODE not in ("long", "short"):
         raise RuntimeError("Invalid mode")
 
     OUTPUT.unlink(missing_ok=True)
+    jobs = get_jobs()
+    if not jobs:
+        raise RuntimeError("No unused topics in today's category: " + daily_category())
 
-    available = {
-        m.id for m in client.models.list().data
-    }
-
-    models = [
-        model for model in [
-            "openai/gpt-oss-120b",
-            "llama-3.3-70b-versatile",
-            "openai/gpt-oss-20b",
-            "llama-3.1-8b-instant"
-        ]
-        if model in available
-    ]
-
+    preferred = ["openai/gpt-oss-120b", "llama-3.3-70b-versatile",
+                 "openai/gpt-oss-20b", "llama-3.1-8b-instant"]
+    deadline = time.monotonic() + REQUEST_BUDGET_SECONDS
+    try:
+        available = {m.id for m in client.models.list(timeout=20).data}
+        models = [model for model in preferred if model in available]
+    except Exception as error:
+        status = getattr(error, "status_code", None)
+        if status == 401:
+            raise RuntimeError("Check GROQ_API_KEY") from error
+        if status not in (408, 429) and not (status and status >= 500) and status is not None:
+            raise
+        # A temporary discovery failure does not prove that the configured models are unavailable.
+        print("Model discovery temporarily unavailable; trying configured models", flush=True)
+        models = preferred[:]
     if not models:
         raise RuntimeError("No available models")
 
-    jobs = get_jobs()
-
-    if not jobs:
-        raise RuntimeError("No unused topics in today\'s category: " + daily_category() + ". Update the catalog; do not repeat or switch categories.")
-
-    print("TrendPulse Writer", VERSION)
-    print("Mode:", MODE)
-    print("Models:", models)
-
+    print("TrendPulse Writer", VERSION, "Mode:", MODE, "Models:", models, flush=True)
     attempts = 0
     disabled = set()
-    deadline = time.monotonic() + 600
-
-    if MANUAL_TOPIC:
-        jobs = jobs * 3
-
-    feedback = ""
-
+    cooldown = {}
+    strikes = {}
+    last_error = "no response"
     for topic, articles in jobs:
-
-        for model in models:
-
-            if attempts >= MAX_REQUESTS:
+        feedback = ""
+        responses = 0
+        cursor = 0
+        while attempts < MAX_REQUESTS and responses < MAX_TOPIC_RESPONSES:
+            now = time.monotonic()
+            if now >= deadline:
                 break
-
-            if time.monotonic() >= deadline:
+            active = [m for m in models if m not in disabled]
+            if not active:
                 break
-
-            if model in disabled:
+            ready = [m for m in active if cooldown.get(m, 0) <= now]
+            if not ready:
+                wait = min(cooldown.get(m, 0) for m in active) - now
+                if wait >= deadline - now:
+                    break
+                print(f"All models cooling down; retrying in {wait:.1f}s", flush=True)
+                time.sleep(max(0, wait))
                 continue
-
+            # Rotate after each response, but repair the same topic first.
+            order = models[cursor:] + models[:cursor]
+            model = next(m for m in order if m in ready)
+            cursor = (models.index(model) + 1) % len(models)
             attempts += 1
-
-            print(
-                "Attempt:", attempts,
-                "Model:", model,
-                "Topic:", topic,
-                flush=True
-            )
-
+            print("Attempt:", attempts, "Model:", model, "Topic:", topic, flush=True)
             params = {
                 "model": model,
                 "messages": [
-                    {
-                        "role": "system",
-                        "content":
-                            "Professional documentary storyteller specializing in "
-                            "audience retention and accurate science. Return valid JSON only."
-                    },
-                    {
-                        "role": "user",
-                        "content":
-                            make_prompt(topic, articles)
-                            + feedback
-                    }
+                    {"role": "system", "content": "Professional documentary storyteller specializing in accurate science and audience retention. Return valid JSON only."},
+                    {"role": "user", "content": make_prompt(topic, articles) + feedback},
                 ],
                 "temperature": 0.35,
                 "max_completion_tokens": 5000,
-                "response_format": {
-                    "type": "json_object"
-                },
-                "timeout": 60
+                "response_format": {"type": "json_object"},
+                "timeout": max(1, min(60, deadline - time.monotonic())),
             }
-
             if model.startswith("openai/gpt-oss"):
                 params["reasoning_effort"] = "low"
 
             try:
-
-                response = client.chat.completions.create(
-                    **params
-                )
-
-                raw = (
-                    response.choices[0]
-                    .message.content or ""
-                ).strip()
-
-                raw = re.sub(
-                    r"^```(?:json)?\s*", "", raw
-                )
-
-                raw = re.sub(
-                    r"\s*```$", "", raw
-                )
-
-                item = validate(
-                    json.loads(raw),
-                    topic,
-                    articles
-                )
-
-                preflight(item)
-                item["writer_model"] = model
-
-                temp = Path("scripts.tmp.json")
-
-                temp.write_text(
-                    json.dumps({
-                        "version": VERSION,
-                        "mode": MODE,
-                        "generated_at": TODAY,
-                        "selected_topics": [item]
-                    }, indent=2, ensure_ascii=False),
-                    encoding="utf-8"
-                )
-
-                temp.replace(OUTPUT)
-
-                print("=" * 50)
-                print("SUCCESS:", item["title"])
-                print("HOOK:", item["opening_hook"])
-                print("Mode:", MODE)
-                print("Scenes:", SCENE_COUNT)
-                print("API requests:", attempts)
-                print("Saved to scripts.json")
-                print("=" * 50)
-
-                return
-
-            except ValueError as error:
-
-                feedback = (
-                    "\nCorrect this error: "
-                    + str(error)
-                    + ". Count narration words before returning. "
-                    "Return a complete new JSON with all requirements satisfied."
-                )
-
-                print(
-                    "Validation:", str(error),
-                    flush=True
-                )
-
+                response = client.chat.completions.create(**params)
             except Exception as error:
-
-                status = getattr(
-                    error, "status_code", None
-                )
-
-                print(
-                    "API error:",
-                    type(error).__name__,
-                    status,
-                    flush=True
-                )
-
+                status = getattr(error, "status_code", None)
+                last_error = f"{type(error).__name__} {status}"
+                print("API error:", last_error, flush=True)
                 if status == 401:
-                    raise RuntimeError(
-                        "Check GROQ_API_KEY"
-                    )
-
-                if status in (403, 404, 429):
+                    raise RuntimeError("Check GROQ_API_KEY") from error
+                if status in (400, 403, 404, 422):
                     disabled.add(model)
+                elif status in (408, 429) or (status and status >= 500) or status is None:
+                    strikes[model] = strikes.get(model, 0) + 1
+                    delay = retry_delay(error, strikes[model])
+                    cooldown[model] = time.monotonic() + delay
+                    print(f"Model cooldown: {model} for {delay:.1f}s", flush=True)
+                else:
+                    raise
+                continue
 
-                elif status and status >= 500:
-                    time.sleep(3)
+            strikes[model] = 0
+            responses += 1
+            raw = (response.choices[0].message.content or "").strip()
+            raw = re.sub(r"^```(?:json)?\s*", "", raw)
+            raw = re.sub(r"\s*```$", "", raw)
+            try:
+                item = validate(json.loads(raw), topic, articles)
+                preflight(item)
+            except ValueError as error:
+                last_error = str(error)
+                print("Validation:", last_error, flush=True)
+                feedback = repair_prompt(raw, last_error)
+                continue
+            item["writer_model"] = model
+            temp = Path("scripts.tmp.json")
+            temp.write_text(json.dumps({
+                "version": VERSION, "mode": MODE, "generated_at": TODAY,
+                "selected_topics": [item]
+            }, indent=2, ensure_ascii=False), encoding="utf-8")
+            temp.replace(OUTPUT)
+            print("SUCCESS:", item["title"], "Scenes:", SCENE_COUNT,
+                  "Words:", item["short_word_count"] if SHORT else item["word_count"],
+                  "API requests:", attempts, flush=True)
+            return
 
-        if attempts >= MAX_REQUESTS:
+        if attempts >= MAX_REQUESTS or time.monotonic() >= deadline:
             break
-
-        if time.monotonic() >= deadline:
+        if not any(m not in disabled and cooldown.get(m, 0) < deadline for m in models):
             break
+        print("Moving to next unused topic after repair attempts", flush=True)
 
-    raise RuntimeError(
-        "No valid script after recovery attempts"
-    )
+    raise RuntimeError(f"No valid script after {attempts} API requests: {last_error}")
 
 
 if __name__ == "__main__":
