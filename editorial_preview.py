@@ -37,11 +37,11 @@ rows = [
   ],
   [
     "Special pores around the snout detect weak electrical signals from prey.",
-    "Shark snout and head closeup",
+    "Shark swimming toward camera, illustrative view of snout",
     [
-      "shark head",
-      "shark snout",
-      "shark face"
+      "great white shark",
+      "white shark",
+      "shark mouth"
     ]
   ],
   [
