@@ -1031,5 +1031,21 @@
     "visual_review": "rejected",
     "review_notes": "Run 316 contained green-screen footage; preview rejected.",
     "run_number": 316
+  },
+  "production_2a2a8aea4e57171703491e84": {
+    "topic": "How polar bears survive freezing Arctic seas",
+    "title": "Polar Bears Can Overheat in the Arctic",
+    "long_title": "",
+    "short_title": "Polar Bears Can Overheat in the Arctic",
+    "sources": [
+      "https://www.polarbearsinternational.org/polar-bears/polar-bear-facts/adaptations-characteristics/"
+    ],
+    "mode": "short",
+    "topic_id": "polar-bear",
+    "series_id": "impossible-survivors",
+    "status": "produced_not_published",
+    "published": false,
+    "review_required": true,
+    "generated_at": "2026-12-21T23:25:50.423513+00:00"
   }
 }
