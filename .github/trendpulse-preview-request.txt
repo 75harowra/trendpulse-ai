@@ -1,2 +1,2 @@
 writer-preview-long
-Recovery v13.3: scene-only repair and quota cooldown, no upload.
+Recovery v13.4: stock-first documentary, no upload.
