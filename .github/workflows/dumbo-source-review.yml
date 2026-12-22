@@ -1,0 +1,39 @@
+name: Dumbo octopus - source footage for reframing
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dumbo-source-review.yml']
+permissions:
+  contents: read
+jobs:
+  source:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install requests
+      - run: |
+          cat > /tmp/collect.py <<'PY'
+          import requests, concurrent.futures
+          from pathlib import Path
+          SOURCES=[["2019 Southeastern U.S., Key West","https://oceanexplorer.noaa.gov/multimedia/video-shorts-ex1907-dumbo1/","https://oceanexplorer.noaa.gov/wp-content/uploads/2021/03/ex1907-dumbo1.mp4"],["2021 North Atlantic Stepping Stones","https://oceanexplorer.noaa.gov/multimedia/okeanos-explorations-ex2104-features-squid-octopod-media-dive07-dumbo/","https://oceanexplorer.noaa.gov/wp-content/uploads/2021/07/dive07-dumbo-1280x720-2.mp4"],["2014 Atlantic Canyons and Seamounts","https://oceanexplorer.noaa.gov/multimedia/okeanos-explorations-ex2104-gallery-media-dumbo-atlantis/","https://oceanexplorer.noaa.gov/wp-content/uploads/2021/07/dumbo-atlantis-1280x720-1.mp4"],["Windows to the Deep, 2019","https://oceanexplorer.noaa.gov/multimedia/video-shorts-ex1903-dumbo/","https://oceanexplorer.noaa.gov/wp-content/uploads/2021/02/ex1903-dumbo.mp4"],["Gulf of Mexico, 2014","https://oceanexplorer.noaa.gov/multimedia/okeanos-explorations-ex1903-logs-june28-media-ex1402-dumbo/","https://oceanexplorer.noaa.gov/wp-content/uploads/2025/04/ex1402-dumbo-640x360-2.mp4"],["Océano Profundo 2015, Whiting Seamount","https://archive.oceanexplorer.noaa.gov/okeanos/explorations/ex1502/dailyupdates/media/video/ex1502-0429-dumbo/ex1502-0429-dumbo.html","https://archive.oceanexplorer.noaa.gov/okeanos/explorations/ex1502/dailyupdates/media/video/ex1502-0429-dumbo/ex1502-0429-dumbo-640x364.mp4"],["Océano Profundo 2015, Guayanilla Canyon","https://archive.oceanexplorer.noaa.gov/okeanos/explorations/ex1502/dailyupdates/media/video/ex1502-0416-dumbo/ex1502-0416-dumbo.html","https://archive.oceanexplorer.noaa.gov/okeanos/explorations/ex1502/dailyupdates/media/video/ex1502-0416-dumbo/ex1502-0416-dumbo-640x364.mp4"],["Océano Profundo 2015, Mona Canyon","https://archive.oceanexplorer.noaa.gov/okeanos/explorations/ex1502/dailyupdates/media/video/ex1502-0413-dumbo/ex1502-0413-dumbo.html","https://archive.oceanexplorer.noaa.gov/okeanos/explorations/ex1502/dailyupdates/media/video/ex1502-0413-dumbo/ex1502-0413-dumbo-640x364.mp4"]]
+          d=Path('source_review'); d.mkdir(exist_ok=True)
+          def get(item):
+              i,(_,_,u)=item
+              with requests.get(u,stream=True,timeout=(20,90),headers={'User-Agent':'TrendPulse-Documentary/1.0'}) as r:
+                  r.raise_for_status()
+                  with (d/f'raw_{i}.mp4').open('wb') as f:
+                      for chunk in r.iter_content(1024*1024): f.write(chunk)
+              print('Downloaded',i,(d/f'raw_{i}.mp4').stat().st_size,flush=True)
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as e:
+              list(e.map(get,enumerate(SOURCES)))
+          
+          PY
+          python /tmp/collect.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-noaa-footage-for-reframe
+          path: source_review/
+          retention-days: 1
