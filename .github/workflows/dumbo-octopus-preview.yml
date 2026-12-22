@@ -1,0 +1,158 @@
+name: Impossible Survivors - Dumbo octopus private 4-minute preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/dumbo-octopus-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      UPLOAD_MODE: long
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install preview tools
+        run: |
+          pip install requests edge-tts
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - name: Build independent documentary from authentic NOAA footage
+        run: |
+          cat > /tmp/dumbo_preview.py <<'PY'
+          import json, math, os, re, subprocess, concurrent.futures, requests
+          from pathlib import Path
+          P=Path('dumbo_work'); P.mkdir(exist_ok=True)
+          OUT=Path('dumbo_preview'); OUT.mkdir(exist_ok=True)
+          NARRATIONS=["Dumbo octopuses live where sunlight disappears. Far beneath the waves, an animal with eight arms and two extraordinary fins moves through complete darkness. This is not a computer animation. These are real encounters recorded by remotely operated exploration vehicles.","At a depth of one thousand meters, the water presses in with roughly one hundred times the pressure at the surface. Farther down, the pressure rises even more. For animals from shallow water, that environment presents an extraordinary biological challenge.","The body of a finned deep sea octopus is soft and rich in water. Unlike an air-filled container, it does not have a large air pocket that can simply be crushed. Its whole body is adapted to the conditions in which it lives.","Notice the two fins on either side of the head. They resemble ears, but they are actually powerful tools for swimming. While familiar octopuses often escape with a burst of water, these deep sea relatives normally propel themselves with gentle fin movements.","Look at the arms as the octopus changes direction. A web of skin connects them, giving the animal a broad surface to move against the water. By changing the position of its fins and arms, it can control its motion close to the seabed.","In darkness, a cloud of ink is much less useful than it is in bright coastal water. Finned deep sea octopuses such as members of the genus Grimpoteuthis have lost the ink sac. Their survival strategy is quite different from that of shallow water relatives.","Not every dumbo octopus is the same species. Scientists use the name for a group of finned octopuses. Different species have different eyes, body shapes, and preferred depths. Some are so rarely encountered that even experienced marine researchers cannot identify them immediately.","During a North Atlantic expedition in 2021, researchers filmed a finned octopus at more than two thousand four hundred meters below the surface. They believed it was a rare species called Cirrothauma magna. Each such encounter helps scientists understand an almost unexplored habitat.","Another relative was filmed near four thousand meters in the Mona Canyon. Its eyes are remarkably reduced and can detect light, but cannot form a normal image. In a place that receives no sunlight, the visual world is completely unlike ours.","The octopus does not need to swim rapidly all the time. Life in the deep sea is often limited by the food that reaches it. Movement, reproduction, and feeding all depend on the energy an animal can obtain in this difficult environment.","Look closely at these creatures. The camera lights reveal just a tiny part of the ocean floor. Beyond that circle of light, there is a vast world of life we have barely seen. Every expedition adds another piece to this extraordinary puzzle.","These animals are not surviving by breaking the laws of nature. They are surviving because evolution has shaped them for a world that looks impossible to us. Subscribe for more Impossible Survivors. Which deep sea animal should we explore next?"]
+          SOURCES=[["2019 Southeastern U.S., Key West","https://oceanexplorer.noaa.gov/multimedia/video-shorts-ex1907-dumbo1/","https://oceanexplorer.noaa.gov/wp-content/uploads/2021/03/ex1907-dumbo1.mp4"],["2021 North Atlantic Stepping Stones","https://oceanexplorer.noaa.gov/multimedia/okeanos-explorations-ex2104-features-squid-octopod-media-dive07-dumbo/","https://oceanexplorer.noaa.gov/wp-content/uploads/2021/07/dive07-dumbo-1280x720-2.mp4"],["2014 Atlantic Canyons and Seamounts","https://oceanexplorer.noaa.gov/multimedia/okeanos-explorations-ex2104-gallery-media-dumbo-atlantis/","https://oceanexplorer.noaa.gov/wp-content/uploads/2021/07/dumbo-atlantis-1280x720-1.mp4"],["Windows to the Deep, 2019","https://oceanexplorer.noaa.gov/multimedia/video-shorts-ex1903-dumbo/","https://oceanexplorer.noaa.gov/wp-content/uploads/2021/02/ex1903-dumbo.mp4"],["Gulf of Mexico, 2014","https://oceanexplorer.noaa.gov/multimedia/okeanos-explorations-ex1903-logs-june28-media-ex1402-dumbo/","https://oceanexplorer.noaa.gov/wp-content/uploads/2025/04/ex1402-dumbo-640x360-2.mp4"],["Océano Profundo 2015, Whiting Seamount","https://archive.oceanexplorer.noaa.gov/okeanos/explorations/ex1502/dailyupdates/media/video/ex1502-0429-dumbo/ex1502-0429-dumbo.html","https://archive.oceanexplorer.noaa.gov/okeanos/explorations/ex1502/dailyupdates/media/video/ex1502-0429-dumbo/ex1502-0429-dumbo-640x364.mp4"],["Océano Profundo 2015, Guayanilla Canyon","https://archive.oceanexplorer.noaa.gov/okeanos/explorations/ex1502/dailyupdates/media/video/ex1502-0416-dumbo/ex1502-0416-dumbo.html","https://archive.oceanexplorer.noaa.gov/okeanos/explorations/ex1502/dailyupdates/media/video/ex1502-0416-dumbo/ex1502-0416-dumbo-640x364.mp4"],["Océano Profundo 2015, Mona Canyon","https://archive.oceanexplorer.noaa.gov/okeanos/explorations/ex1502/dailyupdates/media/video/ex1502-0413-dumbo/ex1502-0413-dumbo.html","https://archive.oceanexplorer.noaa.gov/okeanos/explorations/ex1502/dailyupdates/media/video/ex1502-0413-dumbo/ex1502-0413-dumbo-640x364.mp4"]]
+          FPS=24; TOTAL=240; TARGET=TOTAL*FPS
+          def run(args):
+              subprocess.run(args,check=True,timeout=900)
+          def ff(*args):
+              run(['ffmpeg','-hide_banner','-loglevel','error','-y',*map(str,args)])
+          def info(f):
+              return json.loads(subprocess.check_output(['ffprobe','-v','error','-show_format','-show_streams','-of','json',str(f)]))
+          def duration(f):
+              return float(info(f)['format']['duration'])
+          def get_source(p):
+              idx,(credit,page,url)=p
+              target=P/f'raw_{idx}.mp4'
+              try:
+                  with requests.get(url,stream=True,timeout=(20,90),headers={'User-Agent':'TrendPulse-Documentary/1.0'}) as r:
+                      r.raise_for_status()
+                      n=0
+                      with target.open('wb') as f:
+                          for block in r.iter_content(1024*1024):
+                              n+=len(block)
+                              if n>180*1024*1024: raise RuntimeError('source too large')
+                              f.write(block)
+                  metadata=info(target)
+                  s=next(s for s in metadata['streams'] if s['codec_type']=='video')
+                  length=float(metadata['format']['duration'])
+                  if length<5 or s['width']<600: raise RuntimeError('unusable footage')
+                  # Trim start/end only when sufficient material exists.
+                  trim=1.0 if length>20 else 0.35
+                  row=dict(idx=idx,path=str(target),credit=credit,page=page,url=url,seconds=length,width=s['width'],height=s['height'],start=trim,available=max(0,length-2*trim))
+                  print('FOOTAGE',json.dumps(row),flush=True)
+                  return row
+              except Exception as e:
+                  print('Source unavailable',idx,str(e),flush=True)
+                  return None
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as pool:
+              rows=[r for r in pool.map(get_source,enumerate(SOURCES)) if r]
+          if len(rows)<5: raise RuntimeError('Not enough independently sourced real clips')
+          # Allocate non-overlapping source sections; allow only modest slow motion if necessary.
+          available=sum(r['available'] for r in rows)
+          factor=max(1.,240/available)
+          if factor>1.20: raise RuntimeError(f'Only {available:.1f}s usable real footage; refusing a slideshow or repetition')
+          cap=[int(r['available']*factor*FPS)-2 for r in rows]
+          if sum(cap)<TARGET:
+              factor*=1.005
+              cap=[int(r['available']*factor*FPS)-2 for r in rows]
+          if sum(cap)<TARGET or factor>1.21: raise RuntimeError('Insufficient unique frames')
+          alloc=[0]*len(rows)
+          for frame in range(TARGET):
+              candidates=[i for i in range(len(rows)) if alloc[i]<cap[i]]
+              i=min(candidates,key=lambda i:alloc[i])
+              alloc[i]+=1
+          # HD-first opening; divide footage into two contiguous sections and use a later separate section at a different point.
+          order=sorted(range(len(rows)), key=lambda i:(-rows[i]['width'], rows[i]['idx']))
+          shots=[]
+          for passno in range(2):
+              for i in (order if passno==0 else sorted(order,key=lambda i:({1:2.5,7:3.5}.get(rows[i]['idx'],order.index(i))))):
+                  r=rows[i]
+                  a=alloc[i]//2
+                  n=a if passno==0 else alloc[i]-a
+                  if n<12: continue
+                  start=r['start']+(a/(FPS*factor) if passno else 0)
+                  shots.append((r,n,start,passno))
+          assert sum(s[1] for s in shots)==TARGET
+          tracks=[]
+          for j,(r,n,start,passno) in enumerate(shots):
+              out=P/f'shot_{j:02d}.mp4'
+              zoom=1 if passno==0 else 1.035
+              # Crop to edge-to-edge horizontal output, never add black borders.
+              w=math.ceil(1920*zoom/2)*2; h=math.ceil(1080*zoom/2)*2
+              filt=f'setpts={factor:.8f}*PTS,fps={FPS},scale={w}:{h}:force_original_aspect_ratio=increase:flags=lanczos,crop=1920:1080,setsar=1,tpad=stop_mode=clone:stop_duration=0.08'
+              ff('-ss',f'{start:.5f}','-i',r['path'],'-an','-vf',filt,'-frames:v',n,'-c:v','libx264','-preset','veryfast','-crf','20','-threads','4','-pix_fmt','yuv420p',out)
+              st=next(s for s in info(out)['streams'] if s['codec_type']=='video')
+              if int(st.get('nb_frames',0))!=n: raise RuntimeError(f'Incomplete shot {j}: {st.get("nb_frames")} != {n}')
+              tracks.append(out)
+              print(f'Shot {j+1}/{len(shots)}: {n/FPS:.2f} seconds, {r["credit"]}',flush=True)
+          (P/'concat.txt').write_text('\n'.join(f"file '{x.resolve()}'" for x in tracks)+'\n')
+          ff('-f','concat','-safe','0','-i',P/'concat.txt','-c','copy',P/'picture.mp4')
+          # Reuse first channel's proven word-aligned narration tool with an independently written script, no Groq.
+          Path('scripts.json').write_text(json.dumps({'selected_topics':[{'scenes':[{'narration':x} for x in NARRATIONS]}]}))
+          run(['python','voice.py'])
+          src_audio=Path('audio/video_1.mp3'); src_srt=Path('subtitles/video_1.srt')
+          old=duration(src_audio)
+          voice_seconds=237.5
+          tempo=old/voice_seconds
+          if not .72<tempo<1.38: raise RuntimeError(f'Unnatural speech rate: {tempo}')
+          def parse(t):
+              h,m,s=t.split(':'); sec,ms=s.split(','); return int(h)*3600+int(m)*60+int(sec)+int(ms)/1000
+          def stamp(n):
+              ms=round(n*1000); h,ms=divmod(ms,3600000); m,ms=divmod(ms,60000); s,ms=divmod(ms,1000); return f'{h:02}:{m:02}:{s:02},{ms:03}'
+          def adjust(m):
+              return stamp(.8+parse(m.group(0))/tempo)
+          srt=re.sub(r'\d{2}:\d{2}:\d{2},\d{3}',adjust,src_srt.read_text())
+          (OUT/'Dumbo_Octopus_English.srt').write_text(srt)
+          ff('-i',src_audio,'-af',f'atempo={tempo:.8f},adelay=800:all=1,apad,atrim=duration=240,loudnorm=I=-16:LRA=7:TP=-1.5','-ar','48000','-ac','2','-c:a','aac','-b:a','192k',P/'voice.m4a')
+          # Titles and readable, word-aligned subtitles. The quiet synthetic pad is original audio, not borrowed music.
+          title="drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='IMPOSSIBLE SURVIVORS':fontsize=35:fontcolor=white:x=65:y=55:box=1:boxcolor=black@0.52:boxborderw=9:enable='between(t,0.2,5.0)',drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf:text='THE OCTOPUS THAT LIVES IN DARKNESS':fontsize=58:fontcolor=white:x=(w-tw)/2:y=125:shadowcolor=black:shadowx=3:shadowy=3:enable='between(t,0.8,5.3)'"
+          subs="subtitles=dumbo_preview/Dumbo_Octopus_English.srt:force_style='FontName=DejaVu Sans,FontSize=13,PrimaryColour=&H00FFFFFF,OutlineColour=&H00000000,Outline=1.5,Shadow=0.7,Alignment=2,MarginV=20'"
+          credit="drawtext=fontfile=/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf:text='Real ROV footage | NOAA Ocean Exploration':fontcolor=white:fontsize=27:x=65:y=48:box=1:boxcolor=black@0.45:boxborderw=7:enable='between(t,5.4,10.5)+between(t,229,239.7)'"
+          pad="aevalsrc=0.012*sin(2*PI*55*t)*(0.65+0.35*sin(2*PI*0.07*t))+0.006*sin(2*PI*82.4069*t)+0.004*sin(2*PI*110*t):s=48000:d=240"
+          final=OUT/'Impossible_Survivors_Dumbo_Octopus_4min.mp4'
+          ff('-i',P/'picture.mp4','-i',P/'voice.m4a','-f','lavfi','-i',pad,'-map','0:v','-filter_complex','[2:a]afade=t=in:st=0:d=2,afade=t=out:st=237:d=3[pad];[1:a][pad]amix=inputs=2:duration=first:normalize=0[a]','-map','[a]','-vf',','.join([title,credit,subs]),'-r',FPS,'-c:v','libx264','-preset','veryfast','-crf','21','-threads','4','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-movflags','+faststart','-t','240',final)
+          meta=info(final); v=next(s for s in meta['streams'] if s['codec_type']=='video')
+          a=next(s for s in meta['streams'] if s['codec_type']=='audio')
+          seconds=float(meta['format']['duration'])
+          assert (v['width'],v['height'])==(1920,1080) and abs(seconds-240)<.3 and int(v.get('nb_frames',0))==TARGET
+          # Evidence: still contact sheet for review and exact technical report, not stills in the video itself.
+          ff('-i',final,'-vf','fps=1/20,scale=480:270,tile=4x3','-frames:v','1',OUT/'Dumbo_Octopus_Contact_Sheet.jpg')
+          credits=['Impossible Survivors | The Octopus That Lives in Darkness','Original English narration. Footage edited, cropped, muted and where necessary modestly retimed.','Source credits (NOAA Ocean Exploration, public domain unless noted):','Media-use policy: https://oceanexplorer.noaa.gov/faqs/']
+          for r in rows:
+              credits.append(f'NOAA Ocean Exploration, {r["credit"]} — {r["page"]}')
+          credits += ['Scientific background:','https://oceanexplorer.noaa.gov/expedition-feature/19biolum-background-cephalopods/','https://oceanexplorer.noaa.gov/expedition-feature/okeanos-ex2104-features-squid-octopod/','https://oceanexplorer.noaa.gov/multimedia/daily-image-media-20201106/','The footage features multiple related finned octopus species, not one identified specimen.','Source material resolutions vary; finished frame is 1920x1080.']
+          (OUT/'Dumbo_Octopus_Credits.txt').write_text('\n'.join(credits))
+          (OUT/'Dumbo_Octopus_Report.json').write_text(json.dumps(dict(duration=seconds,resolution=[v['width'],v['height']],video_frames=int(v['nb_frames']),source_files=len(rows),unique_source_seconds=round(TOTAL/factor,2),moving_video_percent=100,source_speed=round(1/factor,4),sources=rows,audio_codec=a['codec_name'],narration_word_count=sum(len(x.split()) for x in NARRATIONS)),indent=2))
+          print('VERIFIED',seconds,'seconds, full-frame 1080p, audio and captions; no publishing.',flush=True)
+          
+          PY
+          python /tmp/dumbo_preview.py
+      - name: Save review-only video and evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dumbo-octopus-four-minute-preview
+          path: dumbo_preview/
+          retention-days: 7
+          if-no-files-found: warn
